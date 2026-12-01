@@ -67,7 +67,10 @@ Send a message while a turn is running and it follows `busyPolicy`: `queue` wait
 
 ```sh
 # 1. install the plugin into a dsh profile and boot
-pnpm dlx @deepseek-ai/dsh plugin --profile web add @moyu-good/dsh-lark-bridge \
+#    (npm still serves 0.6.1, whose slash-command call is broken —
+#     install the tagged release until the registry is republished)
+pnpm dlx @deepseek-ai/dsh plugin --profile web add \
+  https://github.com/moyu-good/dsh-lark-bridge/releases/download/v0.9.6/moyu-good-dsh-lark-bridge-0.9.6.tgz \
   && pnpm dlx @deepseek-ai/dsh web
 
 # 2. a QR code prints → scan it with Feishu
