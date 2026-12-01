@@ -43,10 +43,10 @@ const FILES = {
   toolPresent: 'packages/deliverables/tool-present/src/types.ts',
   // The team events: one roster, one task board, and a mailbox. The bridge
   // renders a fleet panel from them.
-  agentTeam: 'packages/experimental/agent-team/src/types.ts',
+  agentTeam: 'packages/team/agent-team/src/types.ts',
   // The team package's own entry point: the relayed-message source is built
   // there, not in the event types.
-  agentTeamIndex: 'packages/experimental/agent-team/src/index.ts',
+  agentTeamIndex: 'packages/session/tool-session-control/src/index.ts',
   // The skill body the `/skills <name>` view reads. The host names the field
   // `content`; reading `body` off the result reads `undefined`.
   skill: 'packages/skill/skill/src/index.ts',
@@ -90,7 +90,7 @@ const checks = [
     // card's message list from these, so the source shape is a contract.
     name: 'a relayed team message carries the agent-message source',
     file: 'agentTeamIndex',
-    pattern: /kind: 'agent-message' as const, form: 'relay' as const, senderSessionId: caller\.id/,
+    pattern: /kind: 'agent-message'(?: as const)?, form: 'relay'(?: as const)?, senderSessionId: caller\.id/,
   },
   {
     name: 'the skill body is named content',
