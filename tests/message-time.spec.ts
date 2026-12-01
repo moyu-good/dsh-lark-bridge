@@ -13,7 +13,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { messageTimeStamp, quotedPrefix, sessionGapPhrase } from '../src/bridge.ts'
 import type { NormalizedMessage } from '@larksuite/channel'
-import { fakeMessage, mountChannel } from './harness.ts'
+import { fakeMessage, localOffset, localStamp, mountChannel } from './harness.ts'
 
 /** 模型实际读到的那段文字。 */
 function textOf(message: { content: unknown }): string {
@@ -41,10 +41,9 @@ function message(overrides: Partial<NormalizedMessage> = {}): NormalizedMessage 
 
 describe('messageTimeStamp', () => {
   it('按本地时区渲染到秒，并带上偏移', () => {
-    // 2026-11-01 00:29:00 +08:00
-    const stamp = messageTimeStamp(1793464140000)
-    expect(stamp).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} \(\+08:00\)$/)
-    expect(stamp).toContain(':29:00')
+    // 期望值从运行环境推：CI 跑在 UTC 下，写死 +08:00 在这里必红。
+    const at = 1793464140000
+    expect(messageTimeStamp(at)).toBe(`${localStamp(at)} (${localOffset(at)})`)
   })
 
   it('同一分钟里能分出先后', () => {
@@ -52,8 +51,8 @@ describe('messageTimeStamp', () => {
     const base = 1793464140000
     const earlier = messageTimeStamp(base)
     const later = messageTimeStamp(base + 1_500)
-    expect(earlier).toBe('2026-11-01 00:29:00 (+08:00)')
-    expect(later).toBe('2026-11-01 00:29:01 (+08:00)')
+    expect(earlier).toBe(`${localStamp(base)} (${localOffset(base)})`)
+    expect(later).toBe(`${localStamp(base + 1_500)} (${localOffset(base + 1_500)})`)
     expect(earlier).not.toBe(later)
   })
 
@@ -82,14 +81,14 @@ describe('quotedPrefix 的时间', () => {
   it('开着时间时，表头带上引用那条的发送时间', () => {
     const block = quotedPrefix(quoted, 8000, true)
     expect(block.startsWith('[引用 · 陶佳明 · ')).toBe(true)
-    expect(block).toContain('(+08:00)]')
+    expect(block).toContain(`(${localOffset(1793464140000)})]`)
     expect(block).toContain('重启了好像没生效')
   })
 
   it('关着时间时退回老样子，不留空括号', () => {
     const block = quotedPrefix(quoted, 8000, false)
     expect(block.startsWith('[引用 · 陶佳明]\n')).toBe(true)
-    expect(block).not.toContain('(+08:00)')
+    expect(block).not.toContain(`(${localOffset(1793464140000)})`)
   })
 
   it('引用没有时间戳时，表头不带空的时间位', () => {
@@ -100,7 +99,7 @@ describe('quotedPrefix 的时间', () => {
   it('超长引用照样截断，时间不受影响', () => {
     const block = quotedPrefix(message({ senderName: '陶佳明', content: 'x'.repeat(50), createTime: 1793464140000 }), 10, true)
     expect(block).toContain('已截断')
-    expect(block).toContain('(+08:00)')
+    expect(block).toContain(`(${localOffset(1793464140000)})`)
   })
 })
 
@@ -166,11 +165,16 @@ describe('模型看到的那条消息里只有一个时间', () => {
         expect(text.match(/\d{2}:\d{2}:\d{2}/g) ?? []).toHaveLength(1)
         expect(text).not.toContain('当前时间')
         // 时间行确实在：不然「只有一处时间」可以靠整行消失来骗过。
-        expect(text).toContain('(+08:00)')
+        expect(text).toContain(`(${localOffset(first)})`)
       }
       // 开头这一行的形状：要么只有时刻，要么时刻＋间隔；绝不能两行时间。
+      // 不写死时刻：两条消息的时间本来就差四分钟，写死只验得到第一条。
+      const offset = localOffset(first)
       for (const text of seen) {
-        expect(text.split('\n')[0]).toMatch(/^\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} \(\+08:00\)( · 距上一轮 .+)?\]$/)
+        const head = text.split('\n')[0]!
+        expect(head).toMatch(/^\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} \([+-]\d{2}:\d{2}\)/)
+        expect(head).toContain(`(${offset})`)
+        expect(head.endsWith(']')).toBe(true)
       }
       // 两轮在这个测试里几乎是连着跑的，间隔落在「刚刚」那一档，按设计
       // 刻意不写出来（消息已经自带时刻了，再加「刚刚」纯属噪音）。真正
@@ -202,7 +206,7 @@ describe('模型看到的那条消息里只有一个时间', () => {
       const text = textOf(agent().followup.mock.calls[1]![0]!)
       const head = text.split('\n')[0]!
       // 一个时刻、一个间隔，同一行、同一个方括号里。
-      expect(head).toMatch(/^\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} \(\+08:00\) · 距上一轮 4 分钟前\]$/)
+      expect(head).toBe(`[${localStamp(1793464140000)} (${localOffset(1793464140000)}) · 距上一轮 4 分钟前]`)
       expect(text.match(/\d{2}:\d{2}:\d{2}/g) ?? []).toHaveLength(1)
     } finally {
       spy.mockRestore()

@@ -307,6 +307,33 @@ function claimedMediaKind(fileName: string): 'audio' | 'video' | undefined {
   return undefined
 }
 
+/** The last path segment, for the one place a path is allowed to appear. */
+function basenameOf(path: string): string {
+  return path.split(/[\\/]/).filter((part) => part !== '').pop() ?? path
+}
+
+/**
+ * The transport's message with every absolute path cut down to its file name.
+ *
+ * A refusal names the path it refused (`D:\\work\\secret\\report.xlsx`), which
+ * is exactly what the operator needs and exactly what the group must not get:
+ * a chat is a room full of people, and the host's directory tree is not theirs
+ * to see. The full message still travels to the model as the tool result and
+ * to the session log through the thrown error, so nothing is lost — only the
+ * chat gets the safe half.
+ * @param detail - the transport's own message.
+ * @returns the same message with paths reduced to their file name.
+ */
+function chatSafeDetail(detail: string): string {
+  return detail
+    // Windows drive paths, with or without a UNC prefix.
+    .replace(/[A-Za-z]:[\\/][^\s"'`，。；）)]*/g, basenameOf)
+    // POSIX absolute paths, only at the start or after whitespace/a quote/a
+    // bracket — otherwise the slash inside `and/or` reads as a path.
+    .replace(/(^|[\s("'`])(\/[^\s"'`，。；）)]*)/g, (_match, lead: string, path: string) => `${lead}${basenameOf(path)}`)
+    .trim()
+}
+
 /**
  * The line the chat gets when a delivery is refused.
  *
@@ -324,7 +351,7 @@ export function sendFailureNotice(fileName: string, detail: string): string {
   const hint = detail.includes('allowedFileDirs')
     ? '\n\n本地文件要发出去，得让部署配置里的 `outbound.allowedFileDirs` 包含它所在的目录。'
     : ''
-  return `⚠️ 没有发出去：\`${fileName}\`\n\n${detail}${hint}`
+  return `⚠️ 没有发出去：\`${fileName}\`\n\n${chatSafeDetail(detail)}${hint}`
 }
 
 /**

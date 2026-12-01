@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { createSendFileTool, deliverFile, renderSendFileResult, saveInboundFiles, SEND_FILE_TOOL_NAME } from '../src/files.ts'
+import { createSendFileTool, deliverFile, renderSendFileResult, saveInboundFiles, sendFailureNotice, SEND_FILE_TOOL_NAME } from '../src/files.ts'
 import type { SendFileArgs, SendFileResult } from '../src/files.ts'
 
 /** A fake outbound port recording file sends. */
@@ -156,6 +156,22 @@ describe('deliverFile', () => {
     expect(notice).toContain('chart.png')
     expect(notice).toContain('allowedFileDirs')
     expect(notice).not.toContain('看这张图')
+  })
+
+  it('keeps host paths out of the chat when the transport names them', () => {
+    // A refusal that names the path is the operator's clue and the group's
+    // leak: the chat gets the file name, the log keeps the whole message.
+    const windows = sendFailureNotice('report.xlsx', 'cannot read D:\\work\\secret\\report.xlsx (EACCES)')
+    expect(windows).toContain('report.xlsx')
+    expect(windows).not.toContain('work\\secret')
+    expect(windows).toContain('EACCES')
+
+    // The POSIX shape, because CI runs on Linux — and the slash inside
+    // `and/or` must survive, or the sentence stops making sense.
+    const posix = sendFailureNotice('a.zip', 'open /srv/app/data/a.zip failed, see and/or the docs')
+    expect(posix).not.toContain('/srv/app')
+    expect(posix).toContain('a.zip')
+    expect(posix).toContain('and/or')
   })
 
   it('omits the caption message when absent', async () => {

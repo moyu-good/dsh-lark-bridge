@@ -18,9 +18,9 @@ import {
   isToolCallEvent,
   isToolResultEvent,
   isTurnEndEvent,
-  isUserChatMessageEvent,
   toolResultText,
   turnErrorDetail,
+  userChatMessageData,
 } from './host.ts'
 import { stripToolCallMarkup } from './outbound.ts'
 import type { HostSessionEvent, OutboundRenderer, ReplyTarget, ToolPresentation } from './outbound.ts'
@@ -269,6 +269,18 @@ interface LiveRun {
   /** How many mid-turn messages were shown, so each gets its own area. */
   userMessages: number
   /**
+   * The step the host last announced for this turn; 0 before the first one.
+   *
+   * This is how "the message that opened the turn" is told apart from one that
+   * interrupted it. The host announces `step/start` BEFORE it appends the
+   * opening message to the session log (measured: 1298 of 1309 opening
+   * messages land in step 1), so "a run is already open" says nothing — every
+   * opening message arrives with one open. The step number does: a message the
+   * driver admits at a step boundary is admitted at step 2 or later (147 of
+   * 148 mid-turn messages), because step 1 is the one the turn opened with.
+   */
+  step: number
+  /**
    * When each in-flight tool call started, keyed by its id, so its result can
    * say how long it took.
    *
@@ -425,6 +437,7 @@ export function createCotRenderer(
       startedAt: Date.now(),
       toolCalls: 0,
       userMessages: 0,
+      step: 0,
       callStarted: new Map(),
       lastToolTitle: '',
       slowest: undefined,
@@ -489,7 +502,8 @@ export function createCotRenderer(
       // Failures reach the chat through the answer half.
       if (isTurnEndEvent(event)) answer.handle(event)
 
-      if (isUserChatMessageEvent(event)) {
+      const userMessage = userChatMessageData(event)
+      if (userMessage !== undefined) {
         if (!showProcess) return
         // Only a message that lands MID-turn belongs here. The message that
         // opened the turn has a bubble of its own in the chat, and the process
@@ -502,8 +516,17 @@ export function createCotRenderer(
         // it. This is the only place those words can appear, and it appears
         // exactly where the driver admitted them — between two steps of the
         // turn they redirected.
+        //
+        // The step number is what tells the two apart, NOT whether a run is
+        // open. The host announces `step/start` before it appends the opening
+        // message to the log (measured: 1298 of 1309 opening messages arrive in
+        // step 1), so an open run means nothing here — it is open for every
+        // opening message too. An interruption is admitted at a step boundary,
+        // which is step 2 or later (147 of 148 measured); step 1 is the one the
+        // turn opened with.
         if (live === undefined || live.finished) return
-        const text = userChatMessageText(event.data, limits.userMessageChars)
+        if (live.step < 2) return
+        const text = userChatMessageText(userMessage, limits.userMessageChars)
         if (text === '') return
         const run = live
         // The message ends whatever the agent was thinking; the next reasoning
@@ -529,7 +552,7 @@ export function createCotRenderer(
         // iteration of the agent's own loop, and a reader who sees "step 1
         // … step 8" listed above the work learns nothing from the numbering
         // that the reasoning and tool calls do not already say.
-        ensure(event.data.turn)
+        ensure(event.data.turn).step = event.data.step
         return
       }
       if (isAssistantChunkEvent(event)) {

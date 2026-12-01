@@ -502,14 +502,15 @@ describe('mid-turn messages (steering)', () => {
     await vi.waitFor(() => { expect(harness.fake.cots).toHaveLength(1) })
 
     // 用户在中途插话。宿主不立刻记录：它先进收件箱，在下一个 step 边界被
-    // 接纳时才以 `user/message` 追加进会话日志——所以它夹在两步之间。
+    // 接纳时才以 `user/message` 追加进会话日志——所以它夹在两步之间，且
+    // step/start 先到、消息后到（实测顺序，反过来写会把判据测成空话）。
+    emit('step/start', { turn: 1, step: 2 })
     emit('user/message', {
       id: 'um_1',
       role: 'user',
       content: [{ type: 'text', text: '改成先看测试' }],
       source: { kind: 'user' },
     })
-    emit('step/start', { turn: 1, step: 2 })
 
     await vi.waitFor(() => {
       expect(harness.fake.cots[0]!.events.map(e => e.type)).toContain('TEXT_MESSAGE_CONTENT')
@@ -529,15 +530,45 @@ describe('mid-turn messages (steering)', () => {
     const harness = await mountChannel()
     const emit = await chat(harness)
 
-    // 开轮的那条消息在聊天里有自己的气泡，不该在思考区重复一遍。
+    // 真实顺序：宿主先发 step/start，再把开轮消息追加进日志（实测 1309 条
+    // 开轮消息里 1298 条落在 step 1，没有一条在 step/start 之前）。按旧顺序
+    // 写这条用例，等于把「run 还没建」当成判据——而那正是被修掉的 bug：
+    // 真实顺序下 run 早就建好了，开轮消息于是被当成插话重复渲染一遍。
+    emit('step/start', { turn: 1, step: 1 })
+    await vi.waitFor(() => { expect(harness.fake.cots).toHaveLength(1) })
     emit('user/message', {
       id: 'um_0',
       role: 'user',
       content: [{ type: 'text', text: '开轮的第一条' }],
       source: { kind: 'user' },
     })
-    await new Promise(resolve => setTimeout(resolve, 100))
-    expect(harness.fake.cots).toEqual([])
+    await new Promise(resolve => setTimeout(resolve, 200))
+    expect(harness.fake.cots[0]!.events.map(e => e.type)).not.toContain('TEXT_MESSAGE_START')
+    await harness.dispose()
+  })
+
+  it('takes the message out of data.message when the host nests it', async () => {
+    const harness = await mountChannel()
+    const emit = await chat(harness)
+
+    // 有的宿主版本与团队中继把消息挂在 `data.message` 下。守卫两种形状都收，
+    // 取数据的也必须归一化：只收窄类型、不改数据的话，这里读 `data.content`
+    // 会抛 `data.content is not iterable`。
+    emit('step/start', { turn: 1, step: 1 })
+    await vi.waitFor(() => { expect(harness.fake.cots).toHaveLength(1) })
+    emit('step/start', { turn: 1, step: 2 })
+    emit('user/message', {
+      message: {
+        id: 'um_nested',
+        role: 'user',
+        content: [{ type: 'text', text: '嵌套形状的插话' }],
+        source: { kind: 'user' },
+      },
+    })
+    await vi.waitFor(() => {
+      // 事件载荷在端口里是对象，比文本要比它序列化后的样子。
+      expect(harness.fake.cots[0]!.events.some(e => e.type === 'TEXT_MESSAGE_CONTENT' && JSON.stringify(e.content).includes('嵌套形状的插话'))).toBe(true)
+    })
     await harness.dispose()
   })
 
@@ -545,7 +576,9 @@ describe('mid-turn messages (steering)', () => {
     const harness = await mountChannel()
     const emit = await chat(harness)
 
-    emit('step/start', { turn: 1, step: 1 })
+    // step 2 起步：这条用例要验的是「宿主自述不显示」，不能顺手被 step 判据
+    // 挡住，否则删掉 source.kind 检查它照样绿。
+    emit('step/start', { turn: 1, step: 2 })
     await vi.waitFor(() => { expect(harness.fake.cots).toHaveLength(1) })
 
     // goal / 指令 / 上下文都是宿主自己写的，读者不会认成自己的话。

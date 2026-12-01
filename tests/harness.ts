@@ -812,3 +812,43 @@ export function approvalValueFromCard(card: object): { kind: string; id: string;
   const action = elements.find((element) => element.tag === 'action')
   return (action?.actions ?? []).map((button) => button.value)
 }
+
+/**
+ * 本机时区在某一刻的偏移，形如 `+08:00`。
+ *
+ * 时间相关的断言不能把时区写死：CI 跑在 ubuntu-latest 的 UTC 下，写死
+ * `+08:00` 的断言在开发机上全绿、到 CI 必红。要验的是「按本机时区渲染并
+ * 带上偏移」这件事，所以期望值也从运行环境推，而不是抄一个开发机的值。
+ * @param at - epoch milliseconds。
+ * @returns 该时刻本机的 UTC 偏移。
+ */
+export function localOffset(at: number): string {
+  const minutes = -new Date(at).getTimezoneOffset()
+  const sign = minutes >= 0 ? '+' : '-'
+  const abs = Math.abs(minutes)
+  return `${sign}${String(Math.floor(abs / 60)).padStart(2, '0')}:${String(abs % 60).padStart(2, '0')}`
+}
+
+/**
+ * 某一刻按本机时区渲染的 `YYYY-MM-DD HH:mm:ss`。
+ *
+ * 用 Date 的取值方法而不是 Intl：被测实现走的是 Intl，两边各写一套，断言
+ * 才不是拿实现证实现。
+ * @param at - epoch milliseconds。
+ * @returns 该时刻的本地日期与时间。
+ */
+export function localStamp(at: number): string {
+  const d = new Date(at)
+  const two = (n: number): string => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}:${two(d.getMinutes())}:${two(d.getSeconds())}`
+}
+
+/**
+ * 某一刻按本机时区渲染的钟点 `HH:mm:ss`。
+ * @param at - epoch milliseconds。
+ * @returns 该时刻的本地钟点。
+ */
+export function localClock(at: number): string {
+  return localStamp(at).slice(11)
+}
+

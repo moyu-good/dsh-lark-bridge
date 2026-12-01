@@ -1259,19 +1259,26 @@ export interface UserChatMessageData {
     };
 }
 /**
- * Narrow a session event to a message the human at the chat typed.
+ * The message the human at the chat typed, normalised, or `undefined`.
  *
  * Only the human's own words qualify. The same event carries instruction,
  * context, goal and reminder messages the host writes itself — all of them
  * `source.kind` values other than `user` — and none of them are something a
  * reader of the thinking process would recognise as their own sentence.
  *
+ * This returns the payload instead of narrowing the event, because the event
+ * has TWO shapes: the message itself under `data`, or nested under
+ * `data.message` (a teammate's relay). A type predicate can only re-declare
+ * the type — it cannot change what the caller is holding — so a guard that
+ * accepted the nested shape left callers reading `data.content` on an object
+ * that has no `content`, and the read threw `data.content is not iterable`.
+ * Returning the normalised message keeps the type and the data saying the
+ * same thing.
+ *
  * @param event - any session event.
- * @returns whether the event is a message the human sent.
+ * @returns the human's message, or `undefined` when this is not one.
  */
-export declare function isUserChatMessageEvent(event: HostSessionEvent): event is HostSessionEvent & {
-    readonly data: UserChatMessageData;
-};
+export declare function userChatMessageData(event: HostSessionEvent): UserChatMessageData | undefined;
 /**
  * A message that came from another agent in a team.
  *

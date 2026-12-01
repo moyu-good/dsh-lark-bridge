@@ -117,7 +117,8 @@ export interface Config {
    * has no idea whether the message is a minute old or eight hours old — it
    * reconstructs that from process timestamps and file mtimes, and gets it
    * wrong. Two lines cost a handful of tokens per message and remove the
-   * guesswork. Off by default so a deployment that wants prose only can say so.
+   * guesswork. On by default: a wrong guess about the gap is the more
+   * expensive mistake, and a deployment that wants prose only can turn it off.
    */
   showMessageTime?: boolean
   /**

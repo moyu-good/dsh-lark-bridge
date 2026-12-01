@@ -9,11 +9,12 @@
 
 import { describe, expect, it } from 'vitest'
 import { clockTime, duration, elapsedPhrase, messageTimeStamp } from '../src/clock.ts'
+import { localClock } from './harness.ts'
 
 describe('clockTime', () => {
   it('只给钟点，不带日期和偏移', () => {
-    // 2026-11-01 00:29:00 +08:00
-    expect(clockTime(1793464140000)).toBe('00:29:00')
+    // 期望值从运行环境推：CI 跑在 UTC 下，写死 00:29:00 在这里必红。
+    expect(clockTime(1793464140000)).toBe(localClock(1793464140000))
   })
 
   it('精确到秒，同一分钟里能分出先后', () => {
