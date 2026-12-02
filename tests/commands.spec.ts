@@ -1165,9 +1165,14 @@ describe('/ws command', () => {
 
   // 绑定里存的是人手敲的串，注册表存的是 realpath：大小写、尾部分隔符、
   // 相对写法都能指向同一个目录，纯字符串相等会把它们判成不匹配。
+  // 大小写只在 Windows / macOS 上并入比较（Linux 的 `/srv/Proj` 与
+  // `/srv/proj` 是两个真目录），所以那一段只在折叠大小写的平台上断言。
   it('treats two spellings of one directory as the same workspace', async () => {
+    const foldsCase = process.platform === 'win32' || process.platform === 'darwin'
     const marker = process.platform === 'win32' ? 'C:\\srv\\Proj' : '/srv/Proj'
-    const spelled = process.platform === 'win32' ? 'c:\\srv\\proj\\' : '/srv/proj/'
+    const spelled = !foldsCase
+      ? '/srv/Proj/'
+      : process.platform === 'win32' ? 'c:\\srv\\proj\\' : '/srv/proj/'
     const same = await runWs(fakeRegistry([{ id: 'ws_p', path: marker }]) as never, spelled, true)
     expect(same.reply).toContain('← 当前')
   })
