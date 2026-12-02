@@ -296,6 +296,45 @@ describe('conversation sessions', () => {
       expect(host.disposals).toEqual([])
     })
 
+    // 定时任务投递走的就是这条路：投递时手上只有 conversation key（chat 作用域
+    // 下即 chatId），没有一条入站消息可喂给 acquire。
+    it('opens a session by conversation key without an inbound message', async () => {
+      const host = createFakeLadder()
+      const sessions = new ConversationSessions('chat', host.ladder)
+
+      const opened = await sessions.ensure('oc_chat_1')
+      expect(opened.owned).toBe(true)
+      expect(opened.handle.agent.session.id).toBe(sessionIdFor('oc_chat_1'))
+      expect(host.asked('lookup')).toEqual([sessionIdFor('oc_chat_1')])
+
+      // 同一对话随后的入站消息必须复用这个绑定，而不是再开一个。
+      const again = await sessions.acquire(fakeMessage())
+      expect(again).toBe(opened)
+      expect(host.asked('create')).toEqual([sessionIdFor('oc_chat_1')])
+      await sessions.close()
+    })
+
+    it('resumes a stored session when ensure finds it cold', async () => {
+      const sessionId = sessionIdFor('oc_chat_1')
+      const host = createFakeLadder({ resumable: [sessionId] })
+      const sessions = new ConversationSessions('chat', host.ladder)
+
+      const opened = await sessions.ensure('oc_chat_1')
+      expect(opened.owned).toBe(true)
+      expect(opened.handle.agent.session.id).toBe(sessionId)
+      expect(host.asked('resume')).toEqual([sessionId])
+      expect(host.asked('create')).toEqual([])
+      await sessions.close()
+    })
+
+    it('refuses ensure once the store is closed', async () => {
+      const host = createFakeLadder()
+      const sessions = new ConversationSessions('chat', host.ladder)
+      await sessions.close()
+
+      await expect(sessions.ensure('oc_chat_1')).rejects.toThrow('sessions are closed')
+    })
+
     it('owns a resumed agent', async () => {
       const sessionId = sessionIdFor('oc_chat_1')
       const host = createFakeLadder({ resumable: [sessionId] })
