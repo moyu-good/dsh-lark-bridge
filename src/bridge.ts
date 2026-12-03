@@ -101,6 +101,7 @@ import type { SlashPanelPort } from './slash-panel.ts'
 import { describeCommand } from './i18n.ts'
 import { ConversationSessions, conversationKey, sessionIdFor } from './session.ts'
 import type { SessionLadder } from './session.ts'
+import { provideSessionController } from './session-controller.ts'
 import { baseSessionIdOf, createRotationStore } from './session-rotation.ts'
 import { createReactionTracker } from './reaction.ts'
 import type { ReactionTracker } from './reaction.ts'
@@ -1745,6 +1746,21 @@ export function installBridge(
     // unreadable session log looks exactly like a chat nobody ever messaged, so
     // the ladder's handled failures are reported rather than swallowed.
     report: (line) => { ctx.logger.info(line) },
+  }
+
+  // `dsh-schedule` refuses to mount without a `sessionController`, and only the
+  // Web bundle provides one — a headless `dsh-base + dsh-lark-bridge` profile
+  // has none, so the schedule plugin waits forever and no reminder fires. Fill
+  // the gap only while the slot is empty: taking it from the Web UI would break
+  // the browser's session APIs, and cordis throws on a second registration of
+  // one name, which would take the whole bridge down with it.
+  if (config.provideSessionController && ctx.get('sessionController') === undefined) {
+    provideSessionController(ctx, {
+      // The same resume rung the bridge uses after a restart; it already
+      // composes the session's preset, model selection and workspace panel.
+      open: async (sessionId) => (await ladder.resume(sessionId)).agent,
+      report: (line) => { ctx.logger.info(line) },
+    })
   }
 
   const sessions = new ConversationSessions(config.sessionScope, ladder, createRotationStore())

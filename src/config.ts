@@ -232,6 +232,16 @@ export interface Config {
    */
   autoResumeGoals?: boolean
   /**
+   * Supply the `sessionController` service when the profile has none.
+   *
+   * `dsh-schedule` cannot mount without that service and only the Web bundle
+   * provides it, so a headless `dsh-base + dsh-lark-bridge` deployment sits in
+   * `pending (waiting for service: sessionController)` and no reminder ever
+   * fires. Off by default: the Web controller is the real one, and a profile
+   * that composes it must keep it.
+   */
+  provideSessionController?: boolean
+  /**
    * Shell command the `/restart` slash command runs to restart the host
    * process, e.g. `systemctl restart my-dsh.service`. Empty (default) keeps
    * `/restart` unregistered — restarting a process is a deployment concern,
@@ -416,6 +426,8 @@ export interface ResolvedConfig {
   groupAllowlist: string[]
   approvers: string[]
   autoResumeGoals: boolean
+  /** Whether the bridge fills an empty `sessionController` slot for schedule. */
+  provideSessionController: boolean
   /** Shell command behind `/restart`; '' (default) keeps the command off. */
   restartCommand: string
   /** Control API port for dual-end sync (0 = ephemeral/disabled surface). */
@@ -464,6 +476,16 @@ export const Config: z<Config> = z.object({
   groupAllowlist: z.array(String),
   approvers: z.array(String),
   autoResumeGoals: z.boolean().default(false),
+  /**
+   * Supply the `sessionController` service when the profile has none.
+   *
+   * `dsh-schedule` cannot mount without it and only the Web bundle provides it,
+   * so a headless `dsh-base + dsh-lark-bridge` deployment gets
+   * `pending (waiting for service: sessionController)` and no reminder ever
+   * fires. Off by default: the Web bundle's controller is the real one, and a
+   * profile that composes it must keep it.
+   */
+  provideSessionController: z.boolean().default(false),
   restartCommand: z.string().default(''),
   approvalReminderMs: z.number().min(0).default(0),
   controlPort: z.number().min(0).default(0),
@@ -535,6 +557,7 @@ export function resolveConfig(config: Config): ResolvedConfig {
     groupAllowlist: config.groupAllowlist ?? [],
     approvers: config.approvers ?? [],
     autoResumeGoals: config.autoResumeGoals ?? false,
+    provideSessionController: config.provideSessionController ?? false,
     restartCommand: config.restartCommand ?? '',
     approvalReminderMs: config.approvalReminderMs ?? 0,
     outbound: config.outbound,

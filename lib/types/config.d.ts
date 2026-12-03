@@ -216,6 +216,16 @@ export interface Config {
      */
     autoResumeGoals?: boolean;
     /**
+     * Supply the `sessionController` service when the profile has none.
+     *
+     * `dsh-schedule` cannot mount without that service and only the Web bundle
+     * provides it, so a headless `dsh-base + dsh-lark-bridge` deployment sits in
+     * `pending (waiting for service: sessionController)` and no reminder ever
+     * fires. Off by default: the Web controller is the real one, and a profile
+     * that composes it must keep it.
+     */
+    provideSessionController?: boolean;
+    /**
      * Shell command the `/restart` slash command runs to restart the host
      * process, e.g. `systemctl restart my-dsh.service`. Empty (default) keeps
      * `/restart` unregistered — restarting a process is a deployment concern,
@@ -367,6 +377,8 @@ export interface ResolvedConfig {
     groupAllowlist: string[];
     approvers: string[];
     autoResumeGoals: boolean;
+    /** Whether the bridge fills an empty `sessionController` slot for schedule. */
+    provideSessionController: boolean;
     /** Shell command behind `/restart`; '' (default) keeps the command off. */
     restartCommand: string;
     /** Control API port for dual-end sync (0 = ephemeral/disabled surface). */
