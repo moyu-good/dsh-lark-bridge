@@ -12,6 +12,11 @@ import { type RotationStore } from './session-rotation.ts';
 /** Which conversation facet owns one agent session. */
 export type SessionScope = 'chat' | 'chat-thread' | 'chat-sender';
 /**
+ * Marks a session id as this channel's, in the host agent registry and in the
+ * on-disk session log. Stable: changing it orphans every stored conversation.
+ */
+export declare const SESSION_PREFIX = "feishu-";
+/**
  * Derive the stable conversation key one session owns. Pure: the same
  * conversation facet yields the same key in every process.
  * @param scope - the facet a session is bound to.
@@ -119,6 +124,23 @@ export declare class ConversationSessions {
      * moved off that session, so the next message works).
      */
     acquire(msg: NormalizedMessage): Promise<OpenedSession>;
+    /**
+     * Ensure a live agent for one conversation key, walking the full ladder
+     * (live → resume → create, with archive quarantine) exactly as an inbound
+     * message would — but without needing a message.
+     *
+     * 定时任务投递用：schedule 到点时目标群往往是冷的（没人刚发过消息），投递桩
+     * 只能 `agents.get`，拿不到活 agent 就投不出去。桥内部这份 ConversationSessions
+     * 才握着完整的恢复能力（composition/setup、飞书工具注入、损坏存档隔离），
+     * 所以把它暴露给桩，让桩在冷会话时调这里恢复，而不是干等或造空壳。
+     *
+     * 与 `acquire` 的唯一区别是不需要 `NormalizedMessage`：调用方已经有
+     * conversation key（chat 作用域下即 chatId），直接复用同一套去重与绑定。
+     * @param key - the conversation key (chat 作用域下即 chatId).
+     * @returns the bound session.
+     * @throws {Error} when this store is closed, or the ladder yielded no agent.
+     */
+    ensure(key: string): Promise<OpenedSession>;
     /**
      * Move one conversation to a fresh session: the engine behind `/new`. The
      * previous session stays stored — it remains visible to `/sessions` and can
