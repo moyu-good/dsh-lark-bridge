@@ -318,3 +318,21 @@ ownership` 失败（rc=128）⇒ 门走降级路径 ⇒ `config/` 里的 token �
 | 2026-10-20 | ★两份独立核验的核销 + 未跟踪部署脚本的去机器化 | 0.9.4 | 两份并行核验（对**第一次改写后**的状态，今天又改写两次并清了泄漏 ⇒ 多数结论已过期）。**它们指出一条我今天真漏的通道**：`本机 web 门脚本` 与 `取 URL 脚本`（**不入仓的部署脚本**）里**写死了本机服务单元名**（`SERVICE_UNIT = os.environ.get('DSH_SERVICE_UNIT', '<本机单元名>')` / `UNIT="${DSH_SERVICE_UNIT:-<本机单元名>}"`）⇒ 公开面**无泄漏**（两文件被 gitignore、仓里没有），**但与「去机器化」相反** ⇒ 已改：单元名改为**读仓外的本机 env 文件**（与今天立的树路径 env 文件同一模式：环境变量优先 → env 文件 → 都没有就**明确报出建法并退出**，不用静默的写死默认，也不用「必填导致上线即坏」）。**五情形实测**：env 文件存在⇒取到名字 ✓；env 文件不存在⇒给出明确指引并退出 ✓；环境变量优先 ✓；**生产门实际取到 URL、exit 0**（token 已脱敏）✓；缺 env ⇒ **exit 1**（脚本真实退出码，已单独复核）✓；生产 door 仍 active / HTTP 302（跑的是 10-18 的旧代码，改文件不影响在跑进程）✓。★ **它们报的其余结论，逐条重核后**：「main 上仍有 1 条 commit message 含私人称呼」⇒ **不成立**（今天两次改写后 main 上 **0 命中**；那一条在 `refs/pull/3/head` 上，**不在 main** ⇒ 改写 main 清不掉它）；「patch 面 0 命中、220 个 commit 的 tree 全干净、21 个 ref 全干净、tag annotation / Release body / PR / issue / 评论 / npm 0.6.1 全干净」⇒ 与今天的独立扫描结论一致 ✓；「`.bak` 备份变体不被忽略会被误提交」⇒ **已不成立**（那几个文件现已不存在；`run-*.sh.bak-*` 由 gitignore 第 15 行挡着）；「hygiene 门收窄到已跟踪文件 ⇒ 未跟踪脚本完全在视野外」⇒ **部分成立但可接受**：门只扫 `git ls-files`（今天有意改的，因为扫工作树会误报本机脚本），但**一旦那些脚本被 `-f` 强加进索引，门会报出**（实测 3 条：单元名 + 脚本名）⇒ 第二道防线有效；「`DSH_SERVICE_UNIT` 必填版一重启就坏」⇒ 那版已被改掉，当前是 env 文件机制（上面已实测）；「生产变量解析值与改写前同值、凭证 10/10 hash 相同」⇒ 与今天的独立核验一致 ✓ | ✅ 两个脚本语法检查通过（python ast / bash -n）；五情形全对；生产 door active / 18790 HTTP 302、生产桥 active / web 401 / pid 449640；hygiene 门 clean；仓内未跟踪脚本仍被 gitignore 挡着 |
 | 2026-10-21 | ★三个输出症状的定位与修完 + README 收录表补全 + SOP 判据长出两条 | 0.9.6（tag 已推，**npm 仍未发**） | 用户报三症状（**跑起来很乱/看不出跑完/子 agent 不实时**）⇒ 拿生产会话库 4785 条事件取证后定位到**三个不同根因**（不是猜）：①**一长串**= 工具参数与结果**原文**进聊天（`write` 参数平均 4458 字符/次、工具结果共 1045626 字符）⇒ 改摘要（路径/命令/查询 + 省略量），完整内容留会话记录；②**看不出跑完**= 没有收束句，且**平台会在跑完时隐藏过程区** ⇒ 收束句必须走**普通消息**（每轮「✅ 本轮完成 · N 次工具调用 · 用时 M」）；③**子 agent 不实时**= 子代理事件**只写团队面板行、从不发聊天**（会话库 153 条 agent 事件全在库内）⇒ **派出即播报**（带子代理自己的 label）+ 进展按 30 秒窗口跟进，新配置 `announceSubagents` 可关。**另**：①子代理调研的 9 个社区渠道**逐条实访复核**（纠一条错报：它说 cardAction 没接，实际 `bridge.ts:2114` 早接了 ⇒ 真缺口是 `reaction`/`comment`/`botAdded` 三个入站事件）；②GitHub issue #2/#4 **此前已回复但指向 v0.9.5** ⇒ 各补一条指向 v0.9.6，并说明**为何不关 issue**（registry 仍只有 0.6.1 坏版本）；③README **生态与收录从 3 条扩到 9 条**（每条链接实访取 200，3 条直觉路径是 404）+ 补「参与」段（CONTRIBUTING/SECURITY/CODE_OF_CONDUCT 本来就在仓里却没人指得到）；④SOP 第九节按「判据从事故长出来」补 9.1 两行判据、9.2 两项清单、新增 9.6 | 全量 **578/578** 绿（58 文件）；CI 绿；四门全绿（泄漏/文档/合同/plugin 43）；类型 0 错；**生产已部署**（pid 665848、12:04 ready、18787 LISTEN、零错误）；文档门 12 项绿 |
 
+## 2026-12-05 · 0.9.7 发布（Release 成，npm 被 2FA 挡下）
+
+| 项 | 实测 |
+|---|---|
+| tag | `v0.9.7` → `556329c`（`release: 0.9.7`） |
+| README 修正 | `f016a7e`→`a7326b3`→`bff8c8c`→`5d75ae0`→`556329c`；npm 被挡后 `42fdb32` 又把 Quick Start 指向 v0.9.7 的 tarball |
+| Release | **已建**，资产 `moyu-good-dsh-lark-bridge-0.9.7.tgz`（690.2 kB packed / 2.5 MB unpacked / 265 文件） |
+| CI（main） | `47519551993` success |
+| Release 工作流 | `47519685172` **failure**：其余步骤全过，只有 `Publish to npm` 红 |
+| 失败原因 | `npm error code E403` — `Two-factor authentication or granular access token with bypass 2fa enabled is required to publish packages` |
+| npm 现状 | latest 仍是 **0.6.1**（`npm view @moyu-good/dsh-lark-bridge version`） |
+
+**结论**：技术通道已经打通（token 已进仓库 secret，`release.yml` 的 publish 步真的跑起来了、pack 成功、provenance 都签了），
+唯一卡点是**token 的类型**：需要一枚勾了 *bypass 2FA* 的 granular access token（npm 新规正在限制「能绕过账号变更与直发的 2FA token」，
+普通 automation token 已不够用）。换 token 后无需改工作流，重打同一版本号即可。
+
+★ 0.9.7 是 0.7.0 以来第一次真正跑到 publish 步的版本——此前是 secret 缺失（`NPM_TOKEN` 未设），
+现在是 secret 有了但 token 无 bypass 权限。**两次失败点名的是两件不同的事**，别混记。
