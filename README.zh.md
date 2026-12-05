@@ -67,10 +67,7 @@ reasoning 渲染成飞书原生的「思考中」消息。工具调用带图标�
 
 ```sh
 # 1. 把插件装进 dsh profile 并启动
-#    （npm 上还停在 0.6.1，那版的斜杠命令调用是坏的——
-#      注册表重新发布之前，先装这个 tag 的产物）
-pnpm dlx @deepseek-ai/dsh plugin --profile web add \
-  https://github.com/moyu-good/dsh-lark-bridge/releases/download/v0.9.6/moyu-good-dsh-lark-bridge-0.9.6.tgz \
+pnpm dlx @deepseek-ai/dsh plugin --profile web add @moyu-good/dsh-lark-bridge \
   && pnpm dlx @deepseek-ai/dsh web
 
 # 2. 控制台打印二维码 → 用飞书扫码

@@ -6,6 +6,28 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.9.7] — 2026-12-05
+
+The registry finally carries what the issue threads were promised: 0.9.7 is
+the first published version since 0.6.1, and the first in which every fix the
+reporters were told about is actually installable.
+
+### Added
+
+- **`provideSessionController` (opt-in).** `dsh-schedule` injects that service
+  as required and only the Web bundle provides one, so a
+  `dsh-base + dsh-lark-bridge` profile sat in `pending (waiting for service:
+  sessionController)` and no reminder ever fired. The bridge now fills the slot
+  while it is empty — it answers the one call the schedule makes
+  (`resolveAgent`) from its existing resume rung, and returns `{ error }`
+  rather than throwing. Off by default, and skipped entirely when the Web
+  bundle already registered the name, because cordis throws on a second
+  registration and taking the slot from the Web UI would break the browser's
+  session APIs.
+
+### Fixed
+
+
 ### Added
 
 - **`busyPolicy` chooses how a message arriving mid-turn is delivered.** The
