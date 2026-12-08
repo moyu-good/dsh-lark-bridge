@@ -166,6 +166,7 @@ jobs:
           echo "checking npm for ${ver}"
           found=0
           unknown=0
+          absent=0
           for attempt in 1 2 3 4 5; do
             # The exit code is kept, not thrown away: npm prints the
             # error text on stdout as well, and that text can contain
@@ -184,9 +185,18 @@ jobs:
             # error and reports a version as published when the registry
             # just said it is not there.
             if printf '%s' "$out" | grep -qE 'E404|404 Not Found|No match found'; then
-              found=0
+              # A 404 right after a successful publish is EXPECTED: the
+              # registry's read path is a CDN and a freshly published version
+              # takes a few seconds to appear. Concluding "not published" on
+              # the first 404 turns normal propagation into a red release —
+              # this happened on v0.9.7, where the lookup ran 20 ms after
+              # `npm publish` returned. Keep asking, and only call it absent
+              # once every attempt has answered 404.
+              absent=1
               unknown=0
-              break
+              echo "::warning title=not visible yet (attempt ${attempt})::the registry answered 404 for ${ver}; it may still be propagating."
+              sleep $((attempt * 5))
+              continue
             fi
             # A confirmed version is an exit code of zero AND output that is
             # a version number. npm can exit 0 while printing nothing — a
@@ -201,6 +211,7 @@ jobs:
             # failure — is an unknown, not an absence, and must not be
             # reported as "not published".
             unknown=1
+            absent=0
             echo "::warning title=registry lookup failed (attempt ${attempt})::${out}"
             sleep $((attempt * 5))
           done
@@ -227,5 +238,11 @@ jobs:
             echo "::error title=registry unreachable::The registry did not answer after 5 attempts, so whether ${ver} is published is UNKNOWN — this is not evidence that it is missing. Re-run this workflow when the registry is reachable. (Latest tag seen: ${latest})"
             exit 1
           fi
-          echo "::error title=not on npm::${ver} is NOT on the registry (latest is ${latest}). Users installing from npm are still getting ${latest} — the fix in this release does not reach them. Add a repository secret named NPM_TOKEN and re-run this workflow."
+          # The registry answered, and every answer was "no such version". That
+          # is the only state in which absence is a fact rather than a guess.
+          if [ "$absent" = "1" ]; then
+            echo "::error title=not on npm::${ver} is NOT on the registry (latest is ${latest}). Users installing from npm are still getting ${latest} — the fix in this release does not reach them. Check the publish step's own log: it either skipped (NPM_TOKEN unset) or the registry refused the token."
+            exit 1
+          fi
+          echo "::error title=registry check inconclusive::The registry answered, but never with a version and never with a 404 — so whether ${ver} is published is unknown. (Latest tag seen: ${latest})"
           exit 1
