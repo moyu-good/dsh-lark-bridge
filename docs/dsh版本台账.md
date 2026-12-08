@@ -356,3 +356,22 @@ ownership` 失败（rc=128）⇒ 门走降级路径 ⇒ `config/` 里的 token �
 已修（`0e73a03`）：404 不再终止重试，只有五次全 404 才判缺席；非 404 的失败会把「缺席」状态清掉，仍报 unknown。
 已修（`3dea96c`）：publish 前先查注册表，已存在就跳过（重跑同一 tag 原本会撞 E403「不能覆盖已发布版本」）。
 README 同时改回包名安装（`README.md:70`）。
+
+### 0.9.8（2026-12-08）· 通道闭环
+
+| 项 | 实测 |
+|---|---|
+| `npm view @moyu-good/dsh-lark-bridge version` | **0.9.8** |
+| `dist-tags.latest` | **0.9.8** |
+| Release | `v0.9.8` 带 `moyu-good-dsh-lark-bridge-0.9.8.tgz` |
+| Release 工作流 | `47976783399` **success**（重跑后） |
+
+**结论：从 0.6.1 到 0.9.8，`dsh plugin add @moyu-good/dsh-lark-bridge` 第一次装到的是已修复版本。**
+
+本轮把发版通道的三个缺陷一次修净（`0e73a03` / `3dea96c` / `4b3d2be`）：
+① 404 不再立即判缺席（CDN 传播期）；② publish 前先查，已存在即跳过（重跑不再撞 E403）；
+③ 重试窗口从 75 秒扩到约 6 分钟——npm 自己就说「may take a few minutes」。
+
+★ 教训：**「publish 成功」与「注册表可读」是两个时刻**。`+ @moyu-good/dsh-lark-bridge@0.9.8` 打在 03:12:42，
+而 verify 从 03:12:42 一直问到 03:13:58 都是 404；我另起一次 `npm view` 是在 03:16 才读到。
+判据必须取注册表本身，且窗口要按 npm 的说法给，不能按「我觉得应该够了」。
