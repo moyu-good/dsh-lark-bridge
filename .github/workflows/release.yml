@@ -178,7 +178,13 @@ jobs:
           found=0
           unknown=0
           absent=0
-          for attempt in 1 2 3 4 5; do
+          # npm says so itself: "Your package is being processed and may take
+          # a few minutes to become available." Ten attempts with a growing
+          # wait covers about six minutes, which is the window a publish
+          # actually needs to show up on the read path. Five attempts (75 s)
+          # was not enough: v0.9.8 was published and the check still called it
+          # missing.
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
             # The exit code is kept, not thrown away: npm prints the
             # error text on stdout as well, and that text can contain
             # something that looks like a version number - an
