@@ -336,3 +336,23 @@ ownership` 失败（rc=128）⇒ 门走降级路径 ⇒ `config/` 里的 token �
 
 ★ 0.9.7 是 0.7.0 以来第一次真正跑到 publish 步的版本——此前是 secret 缺失（`NPM_TOKEN` 未设），
 现在是 secret 有了但 token 无 bypass 权限。**两次失败点名的是两件不同的事**，别混记。
+
+### 0.9.7 补记（2026-12-08）：真的上了 registry
+
+| 项 | 实测 |
+|---|---|
+| `npm view @moyu-good/dsh-lark-bridge version` | **0.9.7** |
+| `dist-tags.latest` | **0.9.7** |
+| 全部版本 | `0.3.1 / 0.4.0 / 0.4.1 / 0.5.0 / 0.6.0 / 0.6.1 / 0.9.7` |
+| 包体积 | `npm pack` 690,244 bytes（265 文件，与 Release 资产同源） |
+| 包内核对 | `lib/types/commands.js:396` = `execute.call(commands, agent, trimmed, attachmentsSlot, signal)`（#2 的修复在包里）；`sessionController` 命中 8 处（#7 第一部分在包里） |
+
+**上一轮失败的原因是两件事，先后被误读成一件**：
+1. 第一次（`47519685172`，12-05）：`E403 ... bypass 2fa` —— token 类型不对。换 token 后真正发出去了。
+2. 第二次同一 run id 重跑（12-08）：publish **成功**（日志末尾 `+ @moyu-good/dsh-lark-bridge@0.9.7`），红的是随后的 verify 步——
+   它在 `npm publish` 返回后 **20 ms** 就去查版本，注册表读路径是 CDN，首次 404，代码把「首次 404」直接判成「不存在」并 `break`。
+   **工作流自己的时序 bug，不是包的问题。**
+
+已修（`0e73a03`）：404 不再终止重试，只有五次全 404 才判缺席；非 404 的失败会把「缺席」状态清掉，仍报 unknown。
+已修（`3dea96c`）：publish 前先查注册表，已存在就跳过（重跑同一 tag 原本会撞 E403「不能覆盖已发布版本」）。
+README 同时改回包名安装（`README.md:70`）。
