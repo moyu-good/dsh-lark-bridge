@@ -6,6 +6,26 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.9.8] — 2026-12-08
+
+Same code as 0.9.7; the difference is the release path that carries it.
+
+0.9.7 did reach the registry, but the job that published it still ended red,
+and a re-run of that job could not succeed either. Two defects in the workflow
+itself, both found by watching a real publish:
+
+- **The registry check called a fresh version missing.** It looked the version
+  up 20 ms after `npm publish` returned; the registry's read path is a CDN, so
+  that first lookup answered 404 and the step concluded "not on npm". A 404 now
+  keeps the loop running, and absence is a fact only when every attempt
+  answered 404. A non-404 failure clears that state, so an unreachable registry
+  still reports as unknown rather than absent.
+- **A re-run could never pass.** `npm publish` refuses a version already on the
+  registry (`E403 cannot publish over the previously published version`), so
+  re-running the failed job — the very remedy the error messages suggest — was
+  guaranteed to fail. The step now checks first and treats "already there" as
+  done.
+
 ## [0.9.7] — 2026-12-05
 
 The registry finally carries what the issue threads were promised: 0.9.7 is
