@@ -51,7 +51,8 @@ import { isAssistantMessageEvent, isTeamRelayMessageEvent, isCompactionEndEvent,
   isTeamMemberEvent,
   isTeamTaskEvent,
   isTeamMessageEvent,
-  isTeamMessageDeliveredEvent} from './host.ts'
+  isTeamMessageDeliveredEvent,
+  isScheduleDrivenMessage} from './host.ts'
 import { createCotRenderer } from './cot.ts'
 import type { CotPort } from './cot.ts'
 import { readChatWorkspaces, writeChatWorkspace } from './chat-workspace.ts'
@@ -102,6 +103,7 @@ import { describeCommand } from './i18n.ts'
 import { ConversationSessions, conversationKey, sessionIdFor } from './session.ts'
 import type { SessionLadder } from './session.ts'
 import { provideSessionController } from './session-controller.ts'
+import { chatOfSessionId } from './session-reverse.ts'
 import { baseSessionIdOf, createRotationStore } from './session-rotation.ts'
 import { createReactionTracker } from './reaction.ts'
 import type { ReactionTracker } from './reaction.ts'
@@ -2751,6 +2753,43 @@ export function installBridge(
       const childOf = childChat.get(session.id)
       if (childOf !== undefined) {
         noteChildSessionEvent(childOf, session.id, event)
+        return
+      }
+      // 重启后的提醒：`dsh-schedule` 到点唤醒会话，这一轮会正常跑，但绑定表
+      // 是进程内的，重启后为空 —— 于是下面的「外勤镜像」分支找不到任何聊天，
+      // 提醒静默地跑完，飞书一条都收不到。会话 id 本身能反解出聊天（见
+      // session-reverse.ts），所以这里按需重建一次绑定。
+      //
+      // 只认 schedule 驱动的轮次：任意未绑定会话都可能属于别的聊天，凭空绑定
+      // 等于把它的话推给一个无关的人。判据是那条 `source.kind === 'schedule'`
+      // 的 user/message —— dsh-schedule 投递时正是这么标记的
+      // （@deepseek-ai/dsh-schedule lib/index.js:1593）。
+      if (isScheduleDrivenMessage(event)) {
+        const chatId = chatOfSessionId(session.id, config.sessionScope)
+        if (chatId !== undefined) {
+          // chatType 未知：提醒这一轮不带审批，p2p 与群聊的渲染差别在此处
+          // 不产生行为差异。要精确到群聊需持久化 chatType，那是另一件事。
+          void compositionFor(session.id)
+            .then(({ presentCall }) => {
+              if (bySession.has(session.id)) return
+              const rebuilt: ChatBinding = {
+                chatId,
+                chatType: 'p2p',
+                renderer: renderFor(chatId, presentCall),
+                currentMessageId: undefined,
+                session,
+              }
+              bySession.set(session.id, rebuilt)
+              notify(`dsh-lark-bridge: re-bound ${session.id} to ${chatId} for a scheduled reminder`)
+            })
+            .catch((error: unknown) => {
+              reportSendFailure(error)
+            })
+        }
+        // The event itself still falls through to the renderer below on the
+        // next one; this one has no binding yet and is dropped on purpose —
+        // the opening `user/message` is the reminder text, which the turn's
+        // answer carries better than a duplicate here.
         return
       }
       // 外勤会话镜像 (P141, 09-15 令：实时多agent实况)：既未绑定、也非

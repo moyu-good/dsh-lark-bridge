@@ -1382,6 +1382,32 @@ export interface UserChatMessageData {
 }
 
 /**
+ * Whether this event is the reminder `dsh-schedule` injects to open a turn.
+ *
+ * A scheduled delivery is an ordinary `user/message` whose source says
+ * `schedule` — the host writes it in `@deepseek-ai/dsh-schedule`
+ * (`lib/index.js:1593`). The distinction matters after a restart: the bridge
+ * has no chat binding for a session nobody has messaged since boot, and a
+ * scheduled turn is the one case where re-binding it is both safe (the id names
+ * the chat) and necessary (nothing else will render the answer).
+ *
+ * @param event - any session event.
+ * @returns whether this is the schedule's own reminder.
+ */
+export function isScheduleDrivenMessage(event: HostSessionEvent): boolean {
+  if (event.type !== 'user/message') return false
+  const raw = event.data as
+    | {
+        readonly source?: { readonly kind?: string }
+        readonly message?: { readonly source?: { readonly kind?: string } }
+      }
+    | undefined
+  if (raw === undefined || raw === null) return false
+  const source = raw.source ?? raw.message?.source
+  return source?.kind === 'schedule'
+}
+
+/**
  * The message the human at the chat typed, normalised, or `undefined`.
  *
  * Only the human's own words qualify. The same event carries instruction,

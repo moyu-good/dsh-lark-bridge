@@ -6,6 +6,35 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.9.9] — 2026-12-08
+
+Reminders now arrive in the chat, not just in the session.
+
+### Added
+
+- **A scheduled reminder renders into the chat after a restart.** The turn
+  itself already ran (0.9.7 gave `dsh-schedule` the service it injects), but
+  the answer went nowhere: chat bindings are process-local and are learned from
+  inbound messages, so a reminder that fires while nobody is typing has no
+  binding to render into, and the mirror branch found no chats to tell.
+  The session id names its chat (`session-reverse.ts` inverts the pure
+  `conversationKey` → `sessionIdFor` mapping, rotation suffix stripped with
+  `baseSessionIdOf`), so the binding is rebuilt on demand.
+
+### Honest limits
+
+- **Only the schedule's own reminder qualifies.** The trigger is the
+  `source.kind === 'schedule'` user message `dsh-schedule` writes
+  (`lib/index.js:1594`). Any other unbound session is left alone: binding it
+  would push a conversation's output into a chat it never belonged to.
+- **The rebuilt binding assumes `p2p`.** A reminder carries no approval, so the
+  group-vs-p2p difference does not change behaviour here, but a group's
+  reminder renders as a direct message. Persisting `chatType` is the fix for
+  that and is not in this release.
+- **A `chat-thread`/`chat-sender` id is checked against the deployment's scope
+  segment count**, so an id minted under a different scope is refused rather
+  than half-read.
+
 ## [0.9.8] — 2026-12-08
 
 Same code as 0.9.7; the difference is the release path that carries it.
