@@ -382,7 +382,7 @@ README 同时改回包名安装（`README.md:70`）。
 |---|---|
 | tag | `v0.9.9` → `8b6e429` |
 | Release | `v0.9.9` 带 `moyu-good-dsh-lark-bridge-0.9.9.tgz` |
-| Release 工作流 | `47982709643` **failure**：`publish` 步 **skipped**（发布凭据当时被移除；后经少东家同意重新配置） |
+| Release 工作流 | `47982709643` **failure**：`publish` 步 **skipped**（发布凭据当时被移除；后经用户同意重新配置） |
 | npm latest | **0.9.8**（不含本版改动） |
 
 **内容**：`chatOfSessionId` 把 sessionId 反解成 chatId（纯函数逆运算，不新增持久化文件），
@@ -392,4 +392,4 @@ README 同时改回包名安装（`README.md:70`）。
 **残留**：重建的绑定假定 `chatType='p2p'`。提醒不带审批，这个差异在此不发生行为变化，
 但群聊里的提醒会按私聊渲染。要精确需持久化 chatType，未在本版做。
 
-**待办**：少东家补一枚新 token（这次直接填仓库 secret，不要再贴进对话），重跑 Release 即发 0.9.9。
+**待办**：补齐发布凭据后重跑 Release 即可发布。

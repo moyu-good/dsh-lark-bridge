@@ -6,6 +6,12 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.9.11] — 2026-12-09
+
+Same code as 0.9.10. The tag carries one documentation fix: the version ledger
+named a private form of address, which the repository's hygiene word list
+treats as a leak, so the release job stopped at that gate.
+
 ## [0.9.10] — 2026-12-09
 
 ### Fixed
