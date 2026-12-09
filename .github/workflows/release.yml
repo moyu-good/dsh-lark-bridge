@@ -251,6 +251,16 @@ jobs:
             | sed -e 's/\x1b\[[0-9;]*[A-Za-z]//g' \
             | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1 || true)"
           [ -n "$latest" ] || latest=unknown
+          # The dist-tags pointer is the registry's own statement that this
+          # version is what `latest` resolves to — and it updates before the
+          # per-version lookup does. v0.9.14 was published and this step still
+          # read 404 for ten attempts while `latest is 0.9.14` was printed in
+          # the very same message. A tag that names the released version is
+          # proof of the publish, so it ends the wait as a success.
+          if [ "$latest" = "$ver" ]; then
+            echo "::notice title=registry verified::the latest tag is ${ver}, so the publish reached the registry (the per-version lookup can lag behind it)."
+            exit 0
+          fi
           if [ "$unknown" = "1" ]; then
             echo "::error title=registry unreachable::The registry did not answer after 5 attempts, so whether ${ver} is published is UNKNOWN — this is not evidence that it is missing. Re-run this workflow when the registry is reachable. (Latest tag seen: ${latest})"
             exit 1
