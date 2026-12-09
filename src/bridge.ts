@@ -104,6 +104,7 @@ import { ConversationSessions, conversationKey, sessionIdFor } from './session.t
 import type { SessionLadder } from './session.ts'
 import { provideSessionController } from './session-controller.ts'
 import { chatOfSessionId } from './session-reverse.ts'
+import { createChatTypeStore } from './chat-types.ts'
 import { baseSessionIdOf, createRotationStore } from './session-rotation.ts'
 import { createReactionTracker } from './reaction.ts'
 import type { ReactionTracker } from './reaction.ts'
@@ -1027,6 +1028,11 @@ export function installBridge(
   // event stream. Process-local like the schedule registry.
   const auditStats = new Map<string, AuditStats>()
   const bySession = new Map<string, ChatBinding>()
+  // A chat's type is only carried by inbound messages, so a reminder-driven
+  // turn can be the first thing this process sees for that chat. It is
+  // remembered across restarts because approval authority depends on it (see
+  // chat-types.ts).
+  const chatTypes = createChatTypeStore(notify)
   const pendingApprovals = new Map<string, PendingApproval>()
   /**
    * Arguments of tool calls this turn requested, by call id. An approval names
@@ -1782,6 +1788,7 @@ export function installBridge(
     // The renderer is the composition's last reader; dropping it here leaves the
     // next conversation bound on this id to read the roster fresh.
     compositions.delete(sessionId)
+    chatTypes.remember(msg.chatId, msg.chatType)
     const binding: ChatBinding = {
       chatId: msg.chatId,
       chatType: msg.chatType,
@@ -2770,11 +2777,16 @@ export function installBridge(
           // chatType 未知：提醒这一轮不带审批，p2p 与群聊的渲染差别在此处
           // 不产生行为差异。要精确到群聊需持久化 chatType，那是另一件事。
           void compositionFor(session.id)
-            .then(({ presentCall }) => {
+            .then(async ({ presentCall }) => {
               if (bySession.has(session.id)) return
+              // The type is what this chat taught us before the restart. For a
+              // chat that never wrote here it is unknown, and `p2p` is then a
+              // guess: it only affects authority when an approval is raised in
+              // that turn, and the allowlists decide the rest.
+              const chatType = await chatTypes.lookup(chatId) ?? 'p2p'
               const rebuilt: ChatBinding = {
                 chatId,
-                chatType: 'p2p',
+                chatType,
                 renderer: renderFor(chatId, presentCall),
                 currentMessageId: undefined,
                 session,

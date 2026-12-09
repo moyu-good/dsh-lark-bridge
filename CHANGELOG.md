@@ -6,6 +6,18 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.9.10] — 2026-12-09
+
+### Fixed
+
+- **A rebuilt reminder binding no longer assumes `p2p`.** 0.9.9 rebuilt the
+  binding so a reminder's answer could reach its chat, but took the chat type
+  on faith. That value decides approval authority — a `p2p` sender is judged
+  against the sender allowlist while a group is judged as the room — so a
+  guess could both refuse an approval the room may answer and accept one its
+  policy would not. The type is now remembered when an inbound message teaches
+  it and read back when the binding is rebuilt.
+
 ## [0.9.9] — 2026-12-08
 
 Reminders now arrive in the chat, not just in the session.
@@ -27,10 +39,8 @@ Reminders now arrive in the chat, not just in the session.
   `source.kind === 'schedule'` user message `dsh-schedule` writes
   (`lib/index.js:1594`). Any other unbound session is left alone: binding it
   would push a conversation's output into a chat it never belonged to.
-- **The rebuilt binding assumes `p2p`.** A reminder carries no approval, so the
-  group-vs-p2p difference does not change behaviour here, but a group's
-  reminder renders as a direct message. Persisting `chatType` is the fix for
-  that and is not in this release.
+- **The rebuilt binding assumes `p2p`** — fixed in 0.9.10, which remembers the
+  type instead of assuming it.
 - **A `chat-thread`/`chat-sender` id is checked against the deployment's scope
   segment count**, so an id minted under a different scope is refused rather
   than half-read.
