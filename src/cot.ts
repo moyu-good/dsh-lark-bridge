@@ -237,6 +237,15 @@ export interface CotRendererOptions {
   readonly answer: OutboundRenderer
   /** Elision budgets for reasoning, arguments and results; defaults when absent. */
   readonly limits?: Limits
+  /**
+   * A short name for this session, asked once per run.
+   *
+   * A function, not a string: whether the name is needed depends on what else
+   * is running in the chat at the moment the run opens, and that changes while
+   * the bridge lives. Returning undefined writes nothing, which is the case
+   * for the ordinary one-conversation chat.
+   */
+  readonly label?: () => string | undefined
 }
 
 /** The thinking process of one turn, and the queue feeding it. */
@@ -351,7 +360,7 @@ export function createCotRenderer(
   chatId: string,
   options: CotRendererOptions,
 ): OutboundRenderer {
-  const { showProcess, hidden, presentCall, onFailure, answer, limits = DEFAULT_LIMITS } = options
+  const { showProcess, hidden, presentCall, onFailure, answer, limits = DEFAULT_LIMITS, label } = options
   let live: LiveRun | undefined
   let aimed: ReplyTarget | undefined
   /** A target that arrived mid-run; it owns the NEXT turn, never the live one. */
@@ -443,6 +452,17 @@ export function createCotRenderer(
       slowest: undefined,
     }
     enqueue(live, cotEvent('RUN_STARTED', { threadId: chatId, runId: `turn-${turn}` }))
+    // The name first, so everything below it belongs to exactly one stream.
+    const named = label?.()
+    if (named !== undefined) {
+      const messageId = `label-${turn}`
+      enqueue(
+        live,
+        cotEvent('TEXT_MESSAGE_START', { messageId, role: 'assistant' }),
+        cotEvent('TEXT_MESSAGE_CONTENT', { messageId, delta: `🔖 ${named}` }),
+        cotEvent('TEXT_MESSAGE_END', { messageId }),
+      )
+    }
     return live
   }
 

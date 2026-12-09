@@ -1133,6 +1133,21 @@ describe('dsh-lark-bridge', () => {
       await harness.dispose()
     })
 
+    it('re-attaches a resumed session to its workspace', async () => {
+      // The grouping is written once at create time; a session that already
+      // exists on disk takes the resume rung instead, so without this a
+      // restarted bridge leaves every old chat sitting under Ungrouped.
+      const cwd = process.cwd()
+      const workspaces = createFakeWorkspaces({ [cwd]: 'ws_existing' })
+      const harness = await mountChannel({ cwd }, { workspaces: workspaces.service })
+      harness.agents.resumable.add('feishu-oc_resumed')
+      await harness.fake.emitMessage(fakeMessage({ chatId: 'oc_resumed' }))
+      await vi.waitFor(() => { expect(harness.agents.resumed).toContain('feishu-oc_resumed') })
+      await vi.waitFor(() => { expect(workspaces.attached).toHaveLength(1) })
+      expect(workspaces.attached[0]).toEqual({ workspaceId: 'ws_existing', sessionId: 'feishu-oc_resumed' })
+      await harness.dispose()
+    })
+
     it('runs without a workspace registry composed', async () => {
       const harness = await mountChannel()
       await harness.fake.emitMessage(fakeMessage())

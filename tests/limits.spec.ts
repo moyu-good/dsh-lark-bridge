@@ -98,7 +98,9 @@ describe('命令回复里的行数上限', () => {
     const outcome = await runWs(many, '/srv/ws-3')
     expect(outcome.reply).toContain('（45 个）')
     expect(outcome.reply).toContain('还有 25 个未列出')
-    const listed = outcome.reply.split('\n').filter(line => line.startsWith('·'))
+    // Rows are numbered so `/ws use <n>` can name one; the count is what this
+    // test is about, not the marker.
+    const listed = outcome.reply.split('\n').filter(line => /^[0-9]+\. /.test(line))
     expect(listed).toHaveLength(20)
     // 「← 当前」仍出现在被列出的那几行里。
     expect(listed.some(line => line.includes('← 当前'))).toBe(true)

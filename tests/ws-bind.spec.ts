@@ -12,7 +12,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import { baseSessionIdOf, rotatedSessionId } from '../src/session-rotation.ts'
-import { fakeMessage, mountChannel } from './harness.ts'
+import { createFakeWorkspaces, fakeMessage, mountChannel } from './harness.ts'
 
 /** 入站处理是 fire-and-forget，等它落定；首次组合要读 preset 名单，给足余量。 */
 const PATIENCE = { timeout: 5_000, interval: 20 } as const
@@ -27,6 +27,40 @@ describe('旋转 id 反解回基础 id', () => {
     expect(baseSessionIdOf('feishu-oc_abc123')).toBe('feishu-oc_abc123')
     expect(baseSessionIdOf('session-342dd390-ab08-4efa-860c-1174ff291fd8'))
       .toBe('session-342dd390-ab08-4efa-860c-1174ff291fd8')
+  })
+})
+
+describe('/ws use <序号>', () => {
+  it('按 /ws 列出的顺序绑定', async () => {
+    const project = resolve(mkdtempSync(join(tmpdir(), 'ws-pick-proj-')))
+    const workspaces = createFakeWorkspaces({ [project]: 'ws_pick' })
+    const harness = await mountChannel({}, { workspaces: workspaces.service })
+    try {
+      const chatId = 'oc_ws_pick'
+      await harness.fake.emitMessage(fakeMessage({ chatId, content: '/ws use 1' }))
+      await vi.waitFor(() => {
+        const said = harness.fake.sent.map(entry => (entry.input as { markdown?: string }).markdown ?? '')
+        if (!said.some(line => line.includes('已绑定到') && line.includes(project))) {
+          throw new Error('按序号绑定的回执还没到')
+        }
+      }, PATIENCE)
+    } finally {
+      await harness.dispose()
+    }
+  })
+
+  it('序号越界时不改绑定', async () => {
+    const workspaces = createFakeWorkspaces({ [process.cwd()]: 'ws_only' })
+    const harness = await mountChannel({}, { workspaces: workspaces.service })
+    try {
+      await harness.fake.emitMessage(fakeMessage({ chatId: 'oc_ws_bad', content: '/ws use 9' }))
+      await vi.waitFor(() => {
+        const said = harness.fake.sent.map(entry => (entry.input as { markdown?: string }).markdown ?? '')
+        if (!said.some(line => line.includes('序号超出范围'))) throw new Error('越界回执还没到')
+      }, PATIENCE)
+    } finally {
+      await harness.dispose()
+    }
   })
 })
 

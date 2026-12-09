@@ -1097,6 +1097,22 @@ describe('/ws command', () => {
     expect(outcome.reply).toContain('← 当前')
   })
 
+  it('numbers the rows so a row can be picked by number', async () => {
+    const outcome = await runWs(
+      fakeRegistry([
+        { id: 'ws_a', path: '/home/user/project-a' },
+        { id: 'ws_b', path: '/srv/work/project-b' },
+      ]) as never,
+      '/srv/work/project-b',
+    )
+    // `/ws use <n>` resolves against the registry order, so the listing the
+    // reader sees and the number they type have to be the same sequence.
+    const lines = outcome.reply.split('\n')
+    expect(lines.find(l => l.includes('project-a'))!.startsWith('1. ')).toBe(true)
+    expect(lines.find(l => l.includes('project-b'))!.startsWith('2. ')).toBe(true)
+    expect(outcome.reply).toContain('/ws use <序号>')
+  })
+
   it('reports an empty registry with the deployment cwd', async () => {
     const outcome = await runWs(fakeRegistry([]) as never, '/srv/work')
     expect(outcome.resolved).toBe(true)

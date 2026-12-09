@@ -714,6 +714,10 @@ export function createFakeWorkspaces(registered: Record<string, string> = {}) {
       const id = registered[path]
       return id === undefined ? undefined : entity(path, id)
     },
+    /** The registry's listing, in insertion order — what `/ws` numbers. */
+    list() {
+      return Object.entries(registered).map(([path, id]) => entity(path, id))
+    },
     async create(path: string) {
       created.push(path)
       const id = `ws_created_${created.length}`

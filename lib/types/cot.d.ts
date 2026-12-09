@@ -56,6 +56,15 @@ export interface CotRendererOptions {
     readonly answer: OutboundRenderer;
     /** Elision budgets for reasoning, arguments and results; defaults when absent. */
     readonly limits?: Limits;
+    /**
+     * A short name for this session, asked once per run.
+     *
+     * A function, not a string: whether the name is needed depends on what else
+     * is running in the chat at the moment the run opens, and that changes while
+     * the bridge lives. Returning undefined writes nothing, which is the case
+     * for the ordinary one-conversation chat.
+     */
+    readonly label?: () => string | undefined;
 }
 /**
  * Renderer that shows the process as a native CoT message and leaves the answer

@@ -6,6 +6,33 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.9.12] — 2026-12-09
+
+Three things a busy chat made hard to read.
+
+### Added
+
+- **`/ws use <n>`.** The listing is numbered and the tail says how to switch,
+  so a project can be picked by the row the reader is looking at instead of
+  retyping a long path. An out-of-range number changes nothing and says how
+  many rows exist.
+- **A resumed session rejoins its workspace.** Grouping was written once at
+  create time, so a session that already existed took the resume rung and
+  stayed ungrouped for the rest of the process.
+- **A stream is named when a chat carries more than one.** With two turns
+  overlapping (a rotated `/new` while the old one finishes, a reminder waking
+  a silent session, a mirrored session), every card looked alike. The process
+  of an overlapping run now opens with the project and the session's last four
+  characters. A lone conversation gets nothing — the name is only written when
+  it distinguishes something.
+
+### Changed
+
+- **A command shows its progress on the message.** A slash command kept the
+  same acknowledgement emoji whether it was running or had died: the message
+  now goes OK → THINKING → DONE (or ERROR), so a slow `/ws` or `/balance` is
+  distinguishable from a dropped one.
+
 ## [0.9.11] — 2026-12-09
 
 Same code as 0.9.10. The tag carries one documentation fix: the version ledger

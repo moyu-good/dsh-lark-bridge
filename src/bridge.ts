@@ -105,6 +105,7 @@ import type { SessionLadder } from './session.ts'
 import { provideSessionController } from './session-controller.ts'
 import { chatOfSessionId } from './session-reverse.ts'
 import { createChatTypeStore } from './chat-types.ts'
+import { concurrentSessionLabel } from './session-label.ts'
 import { baseSessionIdOf, createRotationStore } from './session-rotation.ts'
 import { createReactionTracker } from './reaction.ts'
 import type { ReactionTracker } from './reaction.ts'
@@ -1703,6 +1704,22 @@ export function installBridge(
         agentOptions: modelSelection(),
         setup: composition.setup,
       })
+      // A resumed session has to rejoin its project or it shows up ungrouped:
+      // the grouping is written once at create time, and a session that already
+      // exists takes this rung instead. The directory is the chat's, seeded by
+      // the inbound path before acquire (the ladder itself never sees a chat).
+      const base = baseSessionIdOf(sessionId)
+      const dir = pendingSessionCwd.get(sessionId) ?? pendingSessionCwd.get(base)
+      if (dir !== undefined) {
+        pendingSessionCwd.delete(sessionId)
+        pendingSessionCwd.delete(base)
+        const workspace = await chatWorkspace(dir)
+        if (workspace !== undefined) {
+          await workspace.attachSession(sessionId).catch((error: unknown) => {
+            notify(`dsh-lark-bridge: resumed session ${sessionId} stays ungrouped: ${String(error)}`)
+          })
+        }
+      }
       // The panel is app-wide and reconcile is idempotent; a resumed session
       // after a restart must refresh it too, or the human's `/` list keeps
       // whatever the previous boot published.
@@ -1792,7 +1809,7 @@ export function installBridge(
     const binding: ChatBinding = {
       chatId: msg.chatId,
       chatType: msg.chatType,
-      renderer: renderFor(msg.chatId, presentCall),
+      renderer: renderFor(msg.chatId, presentCall, labelFor(sessionId, msg.chatId, await chatCwd(msg.chatId))),
       currentMessageId: undefined,
       session,
     }
@@ -1818,7 +1835,29 @@ export function installBridge(
    * @param presentCall - the session's tool presenter.
    * @returns the renderer for the configured output.
    */
-  const renderFor = (chatId: string, presentCall: ToolPresentation): OutboundRenderer => {
+  /**
+   * A short name for one session's output, so two streams in one chat can be
+   * told apart.
+   *
+   * Several sessions write into one chat at once: a rotated `/new` while the
+   * old turn finishes, a reminder waking a session nobody is typing in, a
+   * mirror of a session this bridge does not own. Without a label every card
+   * looks like the same conversation.
+   *
+   * @param sessionId - the session the output belongs to.
+   * @param dir - the directory that session works in, when known.
+   * @returns the label, or undefined when there is nothing to name.
+   */
+  // Asked per run, not once: two sessions can overlap only for a while, and
+  // the name is only written when they do (see session-label.ts).
+  const labelFor = (sessionId: string, chatId: string, dir: string | undefined): () => string | undefined => () => {
+    const running = [...bySession.values()]
+      .filter(binding => binding.chatId === chatId && agents.get(binding.session.id)?.status === 'running')
+      .map(binding => binding.session.id)
+    return concurrentSessionLabel(running, sessionId, dir)
+  }
+
+  const renderFor = (chatId: string, presentCall: ToolPresentation, label?: () => string | undefined): OutboundRenderer => {
     if (config.output === 'stream') {
       return createStreamRenderer(port, chatId, {
         showProcess: config.showProcess,
@@ -1833,6 +1872,7 @@ export function installBridge(
       onFailure: reportSendFailure,
       answer: createMessageRenderer(port, chatId, reportSendFailure),
       limits: config.limits,
+      ...label === undefined ? {} : { label },
     })
   }
 
@@ -2116,7 +2156,25 @@ export function installBridge(
           }).catch(reportSendFailure)
           return
         }
-        const target = resolve(asked)
+        // A bare number picks the row `/ws` printed: the registry order, which
+        // is the only order the reader and this process can agree on.
+        let target: string
+        if (/^[0-9]+$/.test(asked)) {
+          const registry = ctx.get('workspaceRegistry') as HostWorkspaceRegistry | undefined
+          const all = registry?.list?.() ?? []
+          const picked = all[Number(asked) - 1]
+          if (picked === undefined) {
+            await port.send(msg.chatId, {
+              markdown: all.length === 0
+                ? '⚠️ 工作区注册表为空，没有可选的序号。用 `/ws use <目录>` 直接给路径。'
+                : `⚠️ 序号超出范围：注册表里有 ${all.length} 个，用 \`/ws\` 看编号。`,
+            }).catch(reportSendFailure)
+            return
+          }
+          target = resolve(picked.path)
+        } else {
+          target = resolve(asked)
+        }
         let isDirectory = false
         try { isDirectory = statSync(target).isDirectory() } catch { /* missing or denied */ }
         if (!isDirectory) {
@@ -2799,7 +2857,7 @@ export function installBridge(
               const rebuilt: ChatBinding = {
                 chatId,
                 chatType,
-                renderer: renderFor(chatId, presentCall),
+                renderer: renderFor(chatId, presentCall, labelFor(session.id, chatId, await chatCwd(chatId))),
                 currentMessageId: undefined,
                 session,
               }
