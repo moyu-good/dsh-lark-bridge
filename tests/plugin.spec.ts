@@ -887,6 +887,23 @@ describe('dsh-lark-bridge', () => {
       await harness.dispose()
     })
 
+    it('marks a command running, then its outcome', async () => {
+      const commands = createFakeCommands()
+      const harness = await mountChannel({}, { commands: commands.service })
+      await harness.fake.emitMessage(fakeMessage({ content: '/help' }))
+      await vi.waitFor(() => { expect(harness.fake.sent).toHaveLength(1) })
+
+      // The message's reactions are the only progress a reader gets while a
+      // command runs: OK on receipt, THINKING while it runs, DONE when the
+      // answer is out. Without the last two the emoji never changes, and a
+      // slow command looks exactly like a dropped one.
+      const emojis = harness.fake.reactions.map(r => r.emoji)
+      expect(emojis[0]).toBe('OK')
+      expect(emojis).toContain('THINKING')
+      expect(emojis.at(-1)).toBe('DONE')
+      await harness.dispose()
+    })
+
     it('names an unknown command instead of feeding it to the model', async () => {
       const commands = createFakeCommands()
       const harness = await mountChannel({}, { commands: commands.service })

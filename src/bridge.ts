@@ -2162,6 +2162,12 @@ export function installBridge(
         // for a session problem instead of a command-argument problem.
         // The command path therefore owns its own error surface.
         let outcome: Awaited<ReturnType<typeof runCommandLine>>
+        // A command is not instant: some of them reach a registry, an API or
+        // the disk, and until now the message just sat there with the same
+        // acknowledgement emoji whether the command was running or had died.
+        // The working state is the honest one while it runs; the outcome
+        // replaces it below.
+        reactions?.working(msg.messageId)
         try {
           // A slash command may ask what is scheduled. Rebuild the registry
           // first: a reminder created by an earlier process never announced
@@ -2222,11 +2228,17 @@ export function installBridge(
             const stack = error instanceof Error ? (error.stack ?? error.message) : String(error)
             appendFileSync('/tmp/dsh-session-crash.log', `[${new Date().toISOString()}] chat=${msg.chatId} command=${msg.content}\n${stack}\n\n`)
           } catch { /* diagnostics must never mask the original failure */ }
+          reactions?.fail(msg.messageId)
           await port
             .send(msg.chatId, { text: `⚠️ 命令执行失败：${detail}` })
             .catch(reportSendFailure)
           return
         }
+        // `resolved: false` is the command's own way of saying it could not
+        // do what was asked (bad argument, missing service) — it still ran,
+        // but the answer is a refusal, so the reaction says so.
+        if (outcome.resolved) reactions?.done(msg.messageId)
+        else reactions?.fail(msg.messageId)
         // A /preset switch changed this session's composition contract; the
         // cached composition would resume the OLD preset, so drop it and let
         // the next acquire compose from the remembered choice.

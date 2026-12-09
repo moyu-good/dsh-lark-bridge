@@ -76,6 +76,10 @@ export function createFakePort() {
   const sent: SentMessage[] = []
   const updated: { messageId: string; card: object }[] = []
   const streams: StreamedCard[] = []
+  /** Emoji reactions added, in order: the lifecycle a command can be watched through. */
+  const reactions: { messageId: string; emoji: string }[] = []
+  /** Reactions removed, by the id the add returned. */
+  const reactionsRemoved: { messageId: string; reactionId: string }[] = []
   /** Commands already on the app's panel, and the ones this run registered. */
   const panelCommands: string[] = []
   const panelCreated: string[] = []
@@ -161,6 +165,13 @@ export function createFakePort() {
     async updateCard(messageId, card) {
       updated.push({ messageId, card })
     },
+    async addReaction(messageId, emojiType) {
+      reactions.push({ messageId, emoji: emojiType })
+      return `re_${reactions.length}`
+    },
+    async removeReaction(messageId, reactionId) {
+      reactionsRemoved.push({ messageId, reactionId })
+    },
     async createCot(chatId, options) {
       if (state.failCotCreate) throw new Error('cot unavailable (fake)')
       counter += 1
@@ -239,6 +250,8 @@ export function createFakePort() {
     port,
     sent,
     updated,
+    reactions,
+    reactionsRemoved,
     streams,
     panelCommands,
     panelCreated,
