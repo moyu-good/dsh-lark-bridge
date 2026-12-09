@@ -6,6 +6,12 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.9.13] — 2026-12-09
+
+Same code as 0.9.12. One test wrote a drive-letter path, which the repository's
+hygiene word list reads as a machine-specific path, so the release gate stopped
+there. The tag exists because the previous one cannot be changed.
+
 ## [0.9.12] — 2026-12-09
 
 Three things a busy chat made hard to read.
