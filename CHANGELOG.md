@@ -6,6 +6,13 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.9.14] — 2026-12-09
+
+Same code as 0.9.12 and 0.9.13. The separator test in `session-label` used a
+real project name from the author's machine, which the repository's hygiene
+word list treats as a leak; it now uses a neutral one. Cut as a new tag
+because a release run checks out the tag and the earlier ones cannot change.
+
 ## [0.9.13] — 2026-12-09
 
 Same code as 0.9.12. One test wrote a drive-letter path, which the repository's

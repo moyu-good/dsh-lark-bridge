@@ -29,7 +29,7 @@ describe('concurrentSessionLabel', () => {
   it('reads the last segment of either separator style', () => {
     // No drive letter here on purpose: the hygiene gate reads one as a
     // machine-specific path, and this test only cares about the separators.
-    expect(concurrentSessionLabel(['x', 'y'], 'x', 'sub\\聚宝量化\\')).toBe('聚宝量化 · x')
+    expect(concurrentSessionLabel(['x', 'y'], 'x', 'sub\\项目\\')).toBe('项目 · x')
     expect(concurrentSessionLabel(['x', 'y'], 'x', '/srv/work/')).toBe('work · x')
   })
 })
