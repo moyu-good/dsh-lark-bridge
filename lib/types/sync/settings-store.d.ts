@@ -55,6 +55,15 @@ export declare function withLock<T>(home: string | undefined, body: () => Promis
  */
 export declare function updateSettings(home: string | undefined, mutate: (current: SharedSettings) => SharedSettings | undefined): Promise<SharedSettings>;
 /**
+ * Persist the credentials an onboarding scan produced, keeping the rest of the
+ * shared document. Used when the host offers no legacy settings scope to store
+ * them in: dsh 0.3 exposes SettingsForms instead of `register()`.
+ */
+export declare function saveAppCredentials(credentials: {
+    appId: string;
+    appSecret: string;
+}, home?: string): Promise<void>;
+/**
  * Mask a credential for any UI or log surface: keep the last four characters,
  * never the secret itself. Short values collapse entirely.
  */

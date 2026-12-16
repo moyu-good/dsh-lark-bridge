@@ -63,7 +63,7 @@ reasoning 渲染成飞书原生的「思考中」消息。工具调用带图标�
 ## 🚀 60 秒上手
 
 **准备**：Node 22.19+ 或 24+、[pnpm](https://pnpm.io/installation)、一个 DeepSeek API Key、手机上有飞书。
-**Harness 版本**：dsh `>= 0.2.1-rc.1 < 0.3.0`（`package.json` 里的 `engines.dsh` 就是这么写的）。
+**Harness 版本**：dsh `>= 0.2.1-rc.1 < 0.4.0`（`package.json` 里的 `engines.dsh` 就是这么写的）。
 
 ```sh
 # 1. 把插件装进 dsh profile 并启动
@@ -337,7 +337,7 @@ pnpm 10 默认拦截依赖的构建脚本，未放行时以非零退出码失败
 
 ```sh
 pnpm hygiene                    # 仓库卫生（部署专有词只留在本机）
-pnpm test                       # 731 条测试 / 75 个 spec 文件
+pnpm test                       # 732 条测试 / 75 个 spec 文件
 pnpm contract-test              # 43 条宿主契约检查
 pnpm contract-drift             # 对上游 dsh master 的漂移检查
 node scripts/check-readme-parity.mjs   # 两份 README 保持同构

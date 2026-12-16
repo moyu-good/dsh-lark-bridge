@@ -7,6 +7,7 @@ import {
   maskSecret,
   mergeSettings,
   readSettings,
+  saveAppCredentials,
   updateSettings,
   withLock,
   writeSettings,
@@ -75,6 +76,18 @@ describe('settings store', () => {
     await writeSettings({ appId: 'cli_keep' }, home)
     await updateSettings(home, () => undefined)
     expect((await readSettings(home)).appId).toBe('cli_keep')
+  })
+
+  it('saveAppCredentials stores onboarded credentials without dropping other keys', async () => {
+    const home = track()
+    await writeSettings({ provider: 'deepseek', locale: 'zh' }, home)
+    await saveAppCredentials({ appId: 'cli_onboarded', appSecret: 's3cret' }, home)
+    expect(await readSettings(home)).toEqual({
+      appId: 'cli_onboarded',
+      appSecret: 's3cret',
+      provider: 'deepseek',
+      locale: 'zh',
+    })
   })
 
   it('serializes concurrent writers through the lock', async () => {
