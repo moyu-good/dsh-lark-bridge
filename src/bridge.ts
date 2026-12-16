@@ -2904,6 +2904,10 @@ export function installBridge(
         }
         return
       }
+      // The external-session mirror below pushes another desktop/CLI session's
+      // progress into every chat this bridge serves. A deployment that does
+      // not want unrelated sessions in the chat turns it off here.
+      if (!config.mirrorExternalSessions) return
       const notable = isStepStartEvent(event) || isTurnEndEvent(event)
       const nowMs = Date.now()
       const last = externalMirrorAt.get(session.id)

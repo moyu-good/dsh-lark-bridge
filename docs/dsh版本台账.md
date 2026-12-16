@@ -420,7 +420,7 @@ README 同时改回包名安装（`README.md:70`）。
 | 契约反查（rc.2 源码） | 21 个镜像方法，1 个缺：`HostSettings.register` |
 | audit 脚本 | 新增 `DSH_SRC_ROOT`：0.3 发布包只带 `src`、不带 `lib/types/*.d.ts` |
 | typecheck | 0 |
-| vitest | **732/732**（75 文件；新增 1 条 `saveAppCredentials`） |
+| vitest | **734/734**（75 文件；新增 `saveAppCredentials` 1 条 + 镜像开关 2 条） |
 | plugin-contract | 43/0 |
 | 实机链路 | desktop profile 内装 0.9.15，飞书私聊往返成功（17:28） |
 
@@ -435,3 +435,8 @@ desktop 实例（pid 36052）从共享文件读到凭证并连上飞书。
 
 ⚠️ 首次扫码注册的 `cli_aba8eb4470635bf1` 因上述回归没保存凭证，已作废
 （可在飞书开发者后台删除）。
+
+**追加（同日）**：桌面端的会话进度被「外勤会话镜像」无条件推送到所有已绑定聊天
+（`⚙️ [会话 session-] T7 进行中`，`session-` 是会话 id 前 8 位）。新增配置
+`mirrorExternalSessions`（默认 `true`），设为 `false` 就不再镜像；`tests/present-unbound.spec.ts`
+补了两条（默认会镜像 / 关掉后静默）。

@@ -143,6 +143,14 @@ export interface Config {
      */
     presentBridge?: boolean;
     /**
+     * Mirror turn/step progress of sessions this chat does not own (another
+     * DSH Desktop or CLI session running on the same host) into every bound
+     * chat, at most once a minute per session. On by default so work started
+     * outside Feishu is still visible there; turn it off when unrelated
+     * desktop sessions should stay out of the chat.
+     */
+    mirrorExternalSessions?: boolean;
+    /**
      * Whether a delegation is announced in the chat when it is made.
      *
      * A child that is announced only in the panel card is invisible to a
@@ -361,6 +369,8 @@ export interface ResolvedConfig {
     briefingFile: string;
     /** Whether declared deliverables are delivered to the chat. */
     presentBridge: boolean;
+    /** Whether progress of sessions this chat does not own is mirrored into the chat. */
+    mirrorExternalSessions: boolean;
     /** Whether a delegation is announced in the chat when it is made. */
     announceSubagents: boolean;
     /** Whether inbound files are auto-saved to the workspace. */

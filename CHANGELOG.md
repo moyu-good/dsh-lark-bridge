@@ -30,9 +30,14 @@ generation after the 0.2.x line this fork was validated on.
   `HostSettings.register` — the old settings-scope API is genuinely gone.
   The call is now gated by a function check.
 - Verified on 0.3.0-rc.2: `typecheck` clean, `plugin-contract-test` 43/0,
-  vitest 732/732, the bundle loads in a web profile and completes first
+  vitest 734/734, the bundle loads in a web profile and completes first
   contact, and a live Feishu DM round trip through the desktop profile
   (session created, reply delivered).
+- New `mirrorExternalSessions` config (default `true`): the progress mirror
+  that pushes another Desktop/CLI session's lines (「⚙️ [会话 …] T7 进行中」)
+  into every bound chat can now be turned off. Before, a long DSH Desktop
+  conversation filled the Feishu chat with those lines and there was no way
+  to stop them short of editing the source.
 
 ## [0.9.14] — 2026-12-09
 
