@@ -52,7 +52,8 @@ import { isAssistantMessageEvent, isTeamRelayMessageEvent, isCompactionEndEvent,
   isTeamTaskEvent,
   isTeamMessageEvent,
   isTeamMessageDeliveredEvent,
-  isScheduleDrivenMessage} from './host.ts'
+  isScheduleDrivenMessage,
+  workspaceDirectory} from './host.ts'
 import { createCotRenderer } from './cot.ts'
 import type { CotPort } from './cot.ts'
 import { readChatWorkspaces, writeChatWorkspace } from './chat-workspace.ts'
@@ -2171,7 +2172,16 @@ export function installBridge(
             }).catch(reportSendFailure)
             return
           }
-          target = resolve(picked.path)
+          // dsh <= 0.3.x: `picked.path`; dsh >= 0.4.0: the workspace's
+          // default environment carries the directory, not the record.
+          const pickedDir = workspaceDirectory(picked, registry)
+          if (pickedDir === undefined) {
+            await port.send(msg.chatId, {
+              markdown: `⚠️ 第 ${asked} 个工作区没有可用的目录记录，绑定未改动。可改用 \`/ws use <目录>\` 直接给路径。`,
+            }).catch(reportSendFailure)
+            return
+          }
+          target = resolve(pickedDir)
         } else {
           target = resolve(asked)
         }

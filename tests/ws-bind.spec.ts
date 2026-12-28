@@ -62,6 +62,32 @@ describe('/ws use <序号>', () => {
       await harness.dispose()
     }
   })
+
+  // 回归：dsh 0.4.0 的工作区记录只有 defaultEnvironmentId，没有 path。
+  // `/ws` 的列表与 `/ws use <n>` 都必须经 environments.mainDirectory 取目录。
+  it('on dsh 0.4 records, lists and binds by number through the default environment', async () => {
+    const project = resolve(mkdtempSync(join(tmpdir(), 'ws-v3-pick-proj-')))
+    const workspaces = createFakeWorkspaces({ [project]: 'ws_v3' }, { modern: true })
+    const harness = await mountChannel({}, { workspaces: workspaces.service })
+    const said = () => harness.fake.sent.map(entry => (entry.input as { markdown?: string }).markdown ?? '')
+    try {
+      const chatId = 'oc_ws_v3'
+      await harness.fake.emitMessage(fakeMessage({ chatId, content: '/ws' }))
+      await vi.waitFor(() => {
+        if (!said().some(line => line.includes('已注册的工作区') && line.includes(project))) {
+          throw new Error('/ws 列表还没到')
+        }
+      }, PATIENCE)
+      await harness.fake.emitMessage(fakeMessage({ chatId, content: '/ws use 1' }))
+      await vi.waitFor(() => {
+        if (!said().some(line => line.includes('已绑定到') && line.includes(project))) {
+          throw new Error('按序号绑定的回执还没到')
+        }
+      }, PATIENCE)
+    } finally {
+      await harness.dispose()
+    }
+  })
 })
 
 describe('/ws use 的绑定要活过 /new', () => {
