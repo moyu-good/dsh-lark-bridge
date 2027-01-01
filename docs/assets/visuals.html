@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><title>云鹊桥 · DSH Lark Bridge</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><title>DSH Lark Bridge</title>
 <style>
 *{box-sizing:border-box}body{background:#060e20;margin:0;font-family:"Segoe UI","Microsoft YaHei",sans-serif;color:white}figure{width:1200px;margin:0 auto 32px}svg{display:block;width:100%}text{fill:#f6fbff;text-anchor:middle}.mono{font-family:Consolas,monospace}.sub{fill:#c0d7f7}.mint{fill:#58ecc1}.blue{fill:#8fb7ff}.left{text-anchor:start}
 </style><body><script>
@@ -37,10 +37,10 @@ s+=rect(917,188,209,153,12,'#091931','#90baff',4)+rect(899,337,245,17,8,'#759cd4
 for(let i=0;i<3;i++)s+=dot(936+i*13,205,3,[mint,blue,ice][i])
 s+=line('M940 232l10 9-10 9M959 251h17',mint,4)+rect(942,272,133,6,3,blue)+rect(942,289,95,6,3,ice)+rect(942,306,115,6,3,mint)
 s+=T(600,55,'DEEPSEEK HARNESS  /  FEISHU + LARK',17,'mint mono',600,3)
-s+=T(600,131,Z?'云鹊桥':'DSH Lark Bridge',Z?76:72,'',700,Z?9:-2)
+s+=T(600,131,'DSH Lark Bridge',72,'',700,-2)
 s+=T(600,180,Z?'在飞书派活，在自己的电脑上执行。':'Send from chat. Run on your computer.',29,'sub',500)
 s+=T(206,391,Z?'飞书 · 派活与审批':'Chat &amp; approve',21,'',600)+T(1021,391,Z?'本机 · 运行与接续':'Run &amp; resume',21,'',600)
-make('cover-'+lang,454,Z?'云鹊桥':'DSH Lark Bridge',Z?'手机与本机通过蓝绿拱桥相连。':'An illuminated bridge connects Feishu on a phone to a local DSH workspace.',s)
+make('cover-'+lang,454,'DSH Lark Bridge',Z?'手机与本机通过蓝绿拱桥相连。':'An illuminated bridge connects Feishu on a phone to a local DSH workspace.',s)
 let d=rect(0,0,1200,440,22,bg)
 const words=Z?['飞书私聊','本机 DSH','修改登录页，跑测试','请求批准额外操作','只允许这一次','返回测试结果','示例流程 · 触发审批时']:['Feishu / Lark','Local DSH','Fix the login page and run tests','Ask before a restricted action','Allow once','Return test results','EXAMPLE   /   WHEN APPROVAL IS REQUIRED']
 d+=T(600,46,words[6],20,'sub',600,2)
@@ -51,4 +51,3 @@ d+=line('M'+(rev?1014:186)+' '+y+'H'+(x+(rev?13:-13)),c,2.4,1,i===1?'stroke-dash
 make('flow-'+lang,440,words[6],words.slice(2,6).join(' → '),d)
 }
 </script></body></html>
-

@@ -1,4 +1,4 @@
-![云鹊桥 · 在飞书派活，在自己的电脑上执行](docs/assets/cover-zh.png)
+![DSH Lark Bridge · 在飞书派活，在自己的电脑上执行](docs/assets/cover-zh.png)
 
 <p align="center"><a href="README.md">English</a>　·　<b>简体中文</b>　·　<a href="#install">安装</a>　·　<a href="#commands">常用命令</a>　·　<a href="docs/用户手册.md">用户手册</a></p>
 
@@ -8,7 +8,7 @@
   <img src="https://img.shields.io/badge/license-BSD--3--Clause-blue" alt="license">
 </p>
 
-**云鹊桥**把飞书私聊或群聊接到你电脑上的 DeepSeek Harness（DSH）。离开电脑后，你仍能查进度、补充要求、批准或拒绝操作。电脑和 DSH 需要保持在线，无需公网 IP。
+**DSH Lark Bridge** 把飞书私聊或群聊接到你电脑上的 DeepSeek Harness（DSH）。离开电脑后，你仍能查进度、补充要求、批准或拒绝操作。电脑和 DSH 需要保持在线，无需公网 IP。
 
 > **维护中**　项目以兼容性修复和社区贡献为主。DSH 0.4 用户请看[安装说明](#install)，npm 的 `0.9.14` 仍面向旧版宿主。
 
@@ -47,7 +47,7 @@ Web 与桌面端共用会话库时可接续工作。多端仲裁按设备、运�
 
 ## 📦 安装与版本选择
 
-| 宿主 | 云鹊桥 | 来源 |
+| 宿主 | DSH Lark Bridge | 来源 |
 |---|---|---|
 | DSH `0.4.0-rc.2` | `0.9.16-rc.1` | [GitHub 固定提交](https://github.com/moyu-good/dsh-lark-bridge/tree/0f5469754673bf22e3976c7c2655f93e9e4d537e) |
 | DSH `>=0.2.1-rc.1 <0.3.0` | `0.9.14` | [npm 已发布版](https://www.npmjs.com/package/@moyu-good/dsh-lark-bridge/v/0.9.14) |

@@ -1,6 +1,6 @@
 ![DSH Lark Bridge · Send from chat and run on your computer](docs/assets/cover-en.png)
 
-<p align="center"><b>English</b>　·　<a href="README.zh.md">简体中文 · 云鹊桥</a>　·　<a href="#install">Install</a>　·　<a href="#commands">Commands</a>　·　<a href="docs/用户手册.md">Guide in Chinese</a></p>
+<p align="center"><b>English</b>　·　<a href="README.zh.md">简体中文</a>　·　<a href="#install">Install</a>　·　<a href="#commands">Commands</a>　·　<a href="docs/用户手册.md">Guide in Chinese</a></p>
 
 <p align="center">
   <a href="https://github.com/moyu-good/dsh-lark-bridge/actions/workflows/ci.yml"><img src="https://github.com/moyu-good/dsh-lark-bridge/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
