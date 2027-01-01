@@ -1,0 +1,54 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>云鹊桥 · DSH Lark Bridge</title>
+<style>
+*{box-sizing:border-box}body{background:#060e20;margin:0;font-family:"Segoe UI","Microsoft YaHei",sans-serif;color:white}figure{width:1200px;margin:0 auto 32px}svg{display:block;width:100%}text{fill:#f6fbff;text-anchor:middle}.mono{font-family:Consolas,monospace}.sub{fill:#c0d7f7}.mint{fill:#58ecc1}.blue{fill:#8fb7ff}.left{text-anchor:start}
+</style><body><script>
+const T=(x,y,v,size,cl='',w=500,ls=0)=>'<text x="'+x+'" y="'+y+'" font-weight="'+w+'" font-size="'+size+'" letter-spacing="'+ls+'" class="'+cl+'">'+v+'</text>'
+const line=(d,s,w=1,o=1,attrs='')=>'<path d="'+d+'" stroke="'+s+'" stroke-width="'+w+'" opacity="'+o+'" fill="none" stroke-linecap="round" '+attrs+'/>'
+const path=(d,c,o=1)=>'<path d="'+d+'" fill="'+c+'" opacity="'+o+'"/>'
+const dot=(x,y,r,c,o=1)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'" opacity="'+o+'"/>'
+const rect=(x,y,w,h,r,c,b='none',bw=1)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+c+'" stroke="'+b+'" stroke-width="'+bw+'"/>'
+function make(id,h,title,desc,s){
+ document.body.insertAdjacentHTML('beforeend','<figure id="'+id+'"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 '+h+'" role="img" aria-labelledby="'+id+'t '+id+'d"><title id="'+id+'t">'+title+'</title><desc id="'+id+'d">'+desc+'</desc>'+s+'</svg></figure>')
+}
+for(const lang of ['en','zh']){
+const Z=lang==='zh',mint='#41e1ac',blue='#658eff',ice='#cbe4ff',bg='#08152e',a='arc'+lang,g='glow'+lang
+let seed=84;const rand=()=>((seed=seed*16807%2147483647)/2147483647)
+let s='<defs><radialGradient id="'+g+'" cx=".5" cy=".77" r=".66"><stop stop-color="#1b5890"/><stop offset=".55" stop-color="#102d5a"/><stop offset="1" stop-color="#08152e"/></radialGradient><linearGradient id="'+a+'"><stop stop-color="'+mint+'"/><stop offset=".5" stop-color="'+blue+'"/><stop offset="1" stop-color="'+mint+'"/></linearGradient></defs>'
+s+=rect(0,0,1200,454,22,'url(#'+g+')')
+for(let i=0;i<165;i++){let x=rand()*1190+5,y=rand()*292+10;if(x>320&&x<880&&y<180)continue;s+=dot(x,y,rand()*1.55+.35,ice,rand()*.68+.15)}
+for(const [x,y] of [[274,56],[943,140],[107,134],[752,203],[449,189]])s+=path('M'+x+' '+y+'l2 7 6 2-6 2-2 7-2-7-6-2 6-2Z',ice,.85)
+s+=path('M0 266L65 221 143 260 300 215 438 299 523 282 639 312 777 260 826 276 999 215 1104 248 1200 205V380H0Z','#20436b')
+s+=path('M0 220L212 302 303 266 440 322 547 342 738 325 886 261 964 287 1200 252V372H0Z','#122e54')
+s+=rect(0,351,1200,81,0,'#0a203e')+rect(0,401,1200,53,22,'#0a203e')
+for(let i=0;i<190;i++){let x=rand()*1140+10,y=rand()*88+354;s+=line('M'+x+' '+y+'h'+(rand()*46+2),x>450&&x<750?ice:'#558ec8',rand()*2+.5,rand()*.38)}
+for(const side of [0,1]){
+ s+='<g transform="'+(side?'translate(1200 0) scale(-1 1)':'')+'">'+path('M0 298L70 327 176 317 244 333 301 334 355 353 346 378 271 398 140 393 0 415Z','#07152c')
+ for(let i=0;i<11;i++){let x=rand()*100+4,y=315+rand()*26,h=rand()*65+18;s+=path('M'+x+' '+(y-h)+'l'+h*.23+' '+h+'h-'+h*.46+'Z','#07152c')}
+ s+='</g>'
+}
+const arch='M303 344Q600 105 897 344'
+s+=line('M303 355H897','#4c78bd',3,.8)
+for(let i=0;i<=32;i++){let f=i/32,x=303+594*f,y=344-478*f*(1-f);s+=line('M'+x+' '+y+'V354','#77affe',2,.45)}
+for(let w of [24,13,5])s+=line(arch,'url(#'+a+')',w,w===5?1:.12)
+for(const f of [0,.23,.5,.77,1]){let x=303+594*f,y=344-478*f*(1-f);s+=dot(x,y,15,mint,.12)+dot(x,y,7,mint)+dot(x,y,3,'white')}
+s+=path('M550 277Q580 295 598 281L636 254 686 254 643 265 621 294 585 303 527 321 564 300 517 303Z',mint)+path('M599 284L556 219 600 250 616 277Z',ice)+path('M598 285L506 245 579 259 614 279Z','#84adff')+dot(638,258,2.7,bg)
+s+=rect(133,150,147,211,23,'#0b1a32','#90baff',4)+rect(182,162,49,6,3,'#7894c1')+rect(146,190,120,54,14,'#214878')+rect(158,205,88,5,2,mint)+rect(158,219,58,5,2,ice)+rect(173,255,93,46,13,'#2859a3')+line('M207 277l9 8 15-17',mint,5)+rect(178,345,57,4,2,ice)
+s+=rect(917,188,209,153,12,'#091931','#90baff',4)+rect(899,337,245,17,8,'#759cd4')+rect(996,337,48,5,2,'#233a65')
+for(let i=0;i<3;i++)s+=dot(936+i*13,205,3,[mint,blue,ice][i])
+s+=line('M940 232l10 9-10 9M959 251h17',mint,4)+rect(942,272,133,6,3,blue)+rect(942,289,95,6,3,ice)+rect(942,306,115,6,3,mint)
+s+=T(600,55,'DEEPSEEK HARNESS  /  FEISHU + LARK',17,'mint mono',600,3)
+s+=T(600,131,Z?'云鹊桥':'DSH Lark Bridge',Z?76:72,'',700,Z?9:-2)
+s+=T(600,180,Z?'在飞书派活，在自己的电脑上执行。':'Send from chat. Run on your computer.',29,'sub',500)
+s+=T(206,391,Z?'飞书 · 派活与审批':'Chat &amp; approve',21,'',600)+T(1021,391,Z?'本机 · 运行与接续':'Run &amp; resume',21,'',600)
+make('cover-'+lang,454,Z?'云鹊桥':'DSH Lark Bridge',Z?'手机与本机通过蓝绿拱桥相连。':'An illuminated bridge connects Feishu on a phone to a local DSH workspace.',s)
+let d=rect(0,0,1200,440,22,bg)
+const words=Z?['飞书私聊','本机 DSH','修改登录页，跑测试','请求批准额外操作','只允许这一次','返回测试结果','示例流程 · 触发审批时']:['Feishu / Lark','Local DSH','Fix the login page and run tests','Ask before a restricted action','Allow once','Return test results','EXAMPLE   /   WHEN APPROVAL IS REQUIRED']
+d+=T(600,46,words[6],20,'sub',600,2)
+for(let i of [0,1]){let x=180+i*840;d+=rect(x-139,67,278,62,15,'#112c50','#3968a3',2)+T(x,107,words[i],27,'',600)+line('M'+x+' 130V409','#6481a6',2,1,'stroke-dasharray="5 8"')}
+d+=rect(1014,187,12,209,4,blue)+rect(174,256,12,70,4,mint)
+for(let i=0;i<4;i++){let y=187+69*i,rev=i%2===1,x=rev?186:1014,c=i===3?mint:ice
+d+=line('M'+(rev?1014:186)+' '+y+'H'+(x+(rev?13:-13)),c,2.4,1,i===1?'stroke-dasharray="9 8"':'')+path('M'+x+' '+y+'l'+(rev?17:-17)+' -8v16Z',c)+T(600,y-15,words[i+2],26,i===3?'mint':'',600)}
+make('flow-'+lang,440,words[6],words.slice(2,6).join(' → '),d)
+}
+</script></body></html>
+

@@ -1,14 +1,6 @@
-<p align="center">
-  <img src="icon.svg" width="56" alt="dsh-lark-bridge">
-</p>
+![云鹊桥 · 在飞书派活，在自己的电脑上执行](docs/assets/cover-zh.png)
 
-<h1 align="center">dsh-lark-bridge</h1>
-
-<p align="center">
-  <b>在飞书里跟一个能干活的编码 agent 说话。</b><br/>
-  它跑在你自己机器上，动你的真实代码，思考过程全程可见。<br/>
-  一条命令装好，扫码即用 —— 不需要公网地址，不需要服务器。
-</p>
+<p align="center"><a href="README.md">English</a>　·　<b>简体中文</b>　·　<a href="#install">安装</a>　·　<a href="#commands">常用命令</a>　·　<a href="docs/用户手册.md">用户手册</a></p>
 
 <p align="center">
   <a href="https://github.com/moyu-good/dsh-lark-bridge/actions/workflows/ci.yml"><img src="https://github.com/moyu-good/dsh-lark-bridge/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
@@ -16,95 +8,83 @@
   <img src="https://img.shields.io/badge/license-BSD--3--Clause-blue" alt="license">
 </p>
 
-<p align="center">
-  <a href="README.md">English</a> ·
-  <a href="#-60-秒上手">快速开始</a> ·
-  <a href="#-它是干什么的">它是干什么的</a> ·
-  <a href="#-faq">FAQ</a>
-</p>
+**云鹊桥**把飞书私聊或群聊接到你电脑上的 DeepSeek Harness（DSH）。离开电脑后，你仍能查进度、补充要求、批准或拒绝操作。电脑和 DSH 需要保持在线，无需公网 IP。
 
----
+> **维护中**　项目以兼容性修复和社区贡献为主。DSH 0.4 用户请看[安装说明](#install)，npm 的 `0.9.14` 仍面向旧版宿主。
 
-## 🤔 它是干什么的
+## 💬 一次远程开发怎么进行
 
-**给谁用** —— 手边就一台电脑、平时在飞书上派活、又想让 AI 直接动自己机器上真实文件的人。不用服务器，不用运维，不用公网地址。
+> 你在路上发现登录页有问题，给机器人发了一条消息。<br>
+> “修复登录按钮重复提交的问题，跑相关测试。先别提交代码。”
 
-**它替掉的是什么** —— 「打开 IDE → 描述需求 → 看它改 → 切回聊天汇报」这一圈。现在这一圈变成飞书里的一句话。
+![示例流程：飞书发送任务，本机请求审批，用户允许一次，测试结果回到聊天](docs/assets/flow-zh.png)
 
-**为什么不直接用别的桥** —— 多数飞书 agent 桥给你一个会回消息的 bot；这个给你一个带终端、带审批闸门、带会话记忆的 agent。而且它跟你的 DSH Desktop 共用同一套会话库——在聊天里开干的活，打开桌面端还在。
+如果操作触发 DSH 的权限检查，审批卡会把决定交给你。你可以拒绝，也可以只允许这一次。回到电脑后，用 `/session` 核对会话 ID 和目录，在共享同一会话库的 DSH Desktop 中继续查看改动。
 
-## 🧭 它怎么运作
+## 🎛️ 任务运行时，你能做什么
 
-![架构：飞书消息经 WebSocket 长连接进入本机桥，驱动每个会话一个 dsh agent，再把过程与结果送回飞书](docs/assets/architecture.png)
-
-- **进来** —— 消息走 WebSocket 长连接。没有回调地址，没有反向代理，没有公网 IP。
-- **中间** —— 桥把每个聊天（私聊或群）映射成自己的 `dsh` agent，agent 读写的是你真实的工作目录。
-- **回去** —— 思考过程、审批请求、执行结果，都以飞书原生消息的形态回到聊天里。
-- **共享** —— `web` 与 `desktop` 两种运行形态共用一套 `~/.dsh` 会话库。
-
-![端级仲裁：云端台账按端记账，只有一个是 ACTIVE，另一个待命](docs/assets/arbitration.png)
-
-云端台账按端（`deviceId` + `form` + `profile`）记账，保证每个端只有一个实例在回话，活跃的那个掉线就自动改选。两种形态读写的是同一批会话，所以交接不丢对话。
-
-## ✨ 三件别的桥大多做不到的事
-
-### 装在自己机器上，几分钟搞定，不需要公网
-
-一条 `pnpm dlx` 命令装好插件并起宿主，扫码就是全部的凭据流程。传输是出站的 WebSocket 长连接——没有任何东西需要从公网打进来。
-
-### 它想什么，你看得见
-
-reasoning 渲染成飞书原生的「思考中」消息。工具调用带图标进来，结果默认显示前 10 行、1600 字（`limits` 可调），完整输出留在会话记录里。每轮结束时固定一行收束——用了几次工具、花了多久。不需要凭感觉相信。跑到一半插话，你说的那句话也会落进思考区，就排在它让 Agent 改方向的那一步前面。
-
-### 长任务不是「发完就等」
-
-跑到一半再发消息，按 `busyPolicy` 走：`queue` 排队等下一轮；`steer` 在下一个 step 边界接管方向，**不丢掉已经做完的工作**；`inject` 只补上下文、不唤醒驱动器。危险操作变成审批卡片。打开 `autoResumeGoals` 后，重启时 goal 会自己接着跑。
-
-## 🚀 60 秒上手
-
-**准备**：Node 22.19+ 或 24+、[pnpm](https://pnpm.io/installation)、一个 DeepSeek API Key、手机上有飞书。
-**Harness 版本**：dsh `>=0.2.1-rc.1 <0.4.0 || 0.4.0-rc.2`（`package.json` 里的 `engines.dsh` 就是这么写的）。
-
-未绑定的桌面会话默认不向飞书转发进度和交付文件路径。仅在所有会话均可信时开启 `mirrorExternalSessions`。
-
-```sh
-# 1. 把插件装进 dsh profile 并启动
-pnpm dlx @deepseek-ai/dsh plugin --profile web add @moyu-good/dsh-lark-bridge \
-  && pnpm dlx @deepseek-ai/dsh web
-
-# 2. 控制台打印二维码 → 用飞书扫码
-#    （自动创建应用＋事件订阅，凭据持久化）
-
-# 3. 打开 dsh 控制台 → Settings → Models → 填入 DeepSeek API Key
-
-# 4. 私聊机器人，或群里 @ 它。完成。
-```
-
-两个坑，都是真的：
-
-- **用 `pnpm`，别用 `npx`。** 在一台机器上记录到的是约 20 秒 vs 约 25 分钟（npm 串行 reify）；≤4 GB 内存的机器上，npm 进程会直接以「JavaScript heap out of memory」死在安装中途。**这是作者的一次观测，本仓没有可复跑的基准**——把这个差距当成「很大」，别当成「正好 20 秒对 25 分钟」。
-- **别执行 `npm i -g dsh-lark-bridge`。** npm 上那个裸名字是**别人的无关项目**。本插件叫 **`@moyu-good/dsh-lark-bridge`**。
+| 你想做的事 | 在飞书怎么操作 |
+|---|---|
+| 确认项目 | 发 `/ws` 查看目录。用 `/ws use 1` 选择第一项，再发 `/new` 从绑定目录开始。 |
+| 临时改方向 | 直接补充要求。默认排队到下一轮，配置 `busyPolicy=steer` 后会在下一步介入。 |
+| 停止执行 | 发 `/stop`，再用 `/session` 核对状态。 |
+| 找回上次的工作 | 发 `/sessions 登录`，按关键词查找本聊天的历史会话。 |
 
 <details>
-<summary>首次安装卡在 <code>protobufjs</code>？—— 两分钟修好</summary>
+<summary>连接方式与多端接续</summary>
 
-pnpm 10 默认拦截依赖的构建脚本，未放行时以非零退出码失败并报 `ERR_PNPM_IGNORED_BUILDS`。被拦的是 `protobufjs`（飞书 SDK 的依赖）的 postinstall，它只打印一行版本方案警告：不写文件、不联网。
+本机主动建立 WebSocket 长连接。桥按配置把私聊、群聊、话题或发送者映射到会话，DSH 在绑定的工作目录中执行任务。
 
-打开 `<你的home>/.dsh/profiles/web/pnpm-workspace.yaml`，在 `allowBuilds` 下把 `protobufjs` 设为 `false`。安装失败后 pnpm 会在这个文件里留下一行占位，值是字面文本 `set this to true or false`（不是布尔值），要整行替换掉。然后**重跑同一条命令**——安装以非零退出码结束时，插件的 bundles 不会被合并，只改文件不算装完。
+![本机桥接架构](docs/assets/architecture.png)
 
-`allowBuilds`（pnpm 10.26+）是 pnpm 唯一认的键；`onlyBuiltDependencies` 等旧键在 pnpm 11 已被移除。它写在**安装方** profile 里，不在本包里：批准权属于执行安装的人。
+Web 与桌面端共用会话库时可接续工作。多端仲裁按设备、运行形态和配置区分实例。用 `/bot devices` 查看当前状态，同一个端点只启动一个进程。
+
+![多端仲裁示意](docs/assets/arbitration.png)
 
 </details>
 
-## 🎯 装完先试这三条
+<a id="install"></a>
 
-| 命令 | 拿到什么 |
+## 📦 安装与版本选择
+
+| 宿主 | 云鹊桥 | 来源 |
+|---|---|---|
+| DSH `0.4.0-rc.2` | `0.9.16-rc.1` | [GitHub 固定提交](https://github.com/moyu-good/dsh-lark-bridge/tree/0f5469754673bf22e3976c7c2655f93e9e4d537e) |
+| DSH `>=0.2.1-rc.1 <0.3.0` | `0.9.14` | [npm 已发布版](https://www.npmjs.com/package/@moyu-good/dsh-lark-bridge/v/0.9.14) |
+
+以下命令适用于已安装 DSH `0.4.0-rc.2` 的 Web 配置。先运行 `dsh --version` 核对版本。需要 Git、飞书账号和一个已配置的 DSH 模型。
+
+```sh
+dsh plugin --profile web add "github:moyu-good/dsh-lark-bridge#0f5469754673bf22e3976c7c2655f93e9e4d537e"
+dsh web
+```
+
+首次启动按控制台提示扫码。先限制机器人的可见范围，再用 `senderAllowlist`、`groupAllowlist` 和 `approvers` 指定谁可以派活、在哪些群使用、谁能审批。未绑定会话的进度和文件路径默认不转发。
+
+<details>
+<summary>安装被 pnpm 的构建脚本检查拦下？</summary>
+
+核对安装提示中的包名与提交。信任这些依赖后，将下列条目合并到 `~/.dsh/profiles/web/pnpm-workspace.yaml` 的 `allowBuilds` 中，保留原有配置。自定义了 `DSH_HOME` 时请使用对应目录。
+
+```yaml
+allowBuilds:
+  '@moyu-good/dsh-lark-bridge@https://codeload.github.com/moyu-good/dsh-lark-bridge/tar.gz/0f5469754673bf22e3976c7c2655f93e9e4d537e': true
+  protobufjs: true
+```
+
+重新执行安装命令，成功后再启动。用 `dsh --profile web --dump-config` 在本机确认出现 `feishu-channel`，不要公开包含凭据的配置输出。
+
+</details>
+
+<a id="commands"></a>
+
+## ⌨️ 先试这三条命令
+
+| 命令 | 用途 |
 |---|---|
-| `/manual` | 八节完整使用说明，直接发到聊天里 |
-| `/balance` | DeepSeek 实时余额（分币种、带查询时刻），含当前峰谷档 |
-| `/bot devices` | 舰队里有哪些端，此刻是谁在接活 |
-
-日常运维：再跑一次 `pnpm dlx @deepseek-ai/dsh web`（后续命中 pnpm store，很快），或用 systemd / supervisor 托管。包是**预编译**发布的，安装时不编译任何东西。
+| `/session` | 核对当前会话、工作目录和模型 |
+| `/manual` | 在聊天中打开使用手册 |
+| `/bot devices` | 确认哪台设备正在响应 |
 
 <details>
 <summary>💬 全部能力</summary>
@@ -118,10 +98,10 @@ pnpm 10 默认拦截依赖的构建脚本，未放行时以非零退出码失败
 | 🎯 **goal/todo 实时卡＋自动续跑** | 阶段变化实时进聊天；`autoResumeGoals`（需手动开启）重启后自动恢复 |
 | ✋ **任务中插话** | `busyPolicy`：`queue`（默认）排队等下一轮，`steer` 在下一个 step 边界接管方向、不丢已做的工作，`inject` 只作上下文、不唤醒驱动器 |
 | 📦 **压缩透明化** | 「正在压缩…」→ 摘要＋释放 token 数；修剪报告删除条数 |
-| 🧑‍💻 **子代理 fan-out** | workflow 以文本流呈现：run 开始、子代理开启/结束、run 结束 |
+| 🧑‍💻 **工作流消息** | 仅适用于提供旧版 workflow 事件的宿主。DSH 0.4 已移除此事件源。 |
 | 👥 **团队面板** | 宿主跑起多 agent 团队时，一张卡片显示成员、共享任务与队内往来消息，就地刷新 |
 | 🔍 **会话历史检索** | `/sessions <关键词>` 对本聊天历史全文搜索 |
-| 🌐 **多端舰队同步** | `web` 与 `desktop` 两种形态同一套会话库；端级云端仲裁（`deviceId:form:profile`）——不会双回复，活跃端掉线自动改选 |
+| 🌐 **多端接续** | 使用同一会话库时，Web 与桌面端可以查看同一份历史。每个端点只启动一个进程。 |
 | 🔄 **账号库交互卡片** | `/bot account` 存/切/忘多个飞书应用凭证，卡片两下切换；共享设置全端生效 |
 | 💰 **余额与峰谷感知** | `/balance` 实时查 DeepSeek 余额（分币种、带查询时刻）；提示词内置峰谷时段表，重活自动排半价时段 |
 | 🛠️ **飞书原生 agent 工具** | `feishu_notify` 主动发消息、`feishu_drive_*` 用应用云盘当跨设备便签 |
@@ -268,7 +248,7 @@ pnpm 10 默认拦截依赖的构建脚本，未放行时以非零退出码失败
 <details>
 <summary>我同时开着 DSH Desktop 和 web 宿主，会双回复吗？</summary>
 
-不会。两者共用一套 `~/.dsh` 会话库，云端仲裁按端（`deviceId` + `form` + `profile`）判定：每个端只有一个实例回复；活跃端掉线超时后，其余端在下一条消息自动竞选接管。`/bot devices` 看谁在接。
+可能。用 `/bot devices` 检查活跃端。相同设备、运行形态和配置下的两个进程拥有同一个端点标识，仲裁无法区分它们。每个端点只保留一个进程。
 
 </details>
 
@@ -355,7 +335,6 @@ node scripts/check-readme-parity.mjs   # 两份 README 保持同构
 - **[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)** —— 这里的人与人之间怎么相处。
 - **Issue 模板** —— [`.github/ISSUE_TEMPLATE`](.github/ISSUE_TEMPLATE)。填了环境信息的那份回得更快。
 
-已在 9 个目录收录，含 [dshbase（verified）](https://dshbase.com/zh/plugins/moyu-good-dsh-lark-bridge/)。多数目录从 npm 读版本——**以仓库 tag 为准**，安装走 npm（`@moyu-good/dsh-lark-bridge`）或直接装 tag。
 
 ## 📄 许可
 

@@ -1,14 +1,6 @@
-<p align="center">
-  <img src="icon.svg" width="56" alt="dsh-lark-bridge">
-</p>
+![DSH Lark Bridge · Send from chat and run on your computer](docs/assets/cover-en.png)
 
-<h1 align="center">dsh-lark-bridge</h1>
-
-<p align="center">
-  <b>在飞书里跟一个能干活的编码 agent 说话。</b><br/>
-  它跑在你自己机器上，动你的真实代码，思考过程全程可见。<br/>
-  一条命令装好，扫码即用 —— 不需要公网地址，不需要服务器。
-</p>
+<p align="center"><b>English</b>　·　<a href="README.zh.md">简体中文 · 云鹊桥</a>　·　<a href="#install">Install</a>　·　<a href="#commands">Commands</a>　·　<a href="docs/用户手册.md">Guide in Chinese</a></p>
 
 <p align="center">
   <a href="https://github.com/moyu-good/dsh-lark-bridge/actions/workflows/ci.yml"><img src="https://github.com/moyu-good/dsh-lark-bridge/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
@@ -16,95 +8,83 @@
   <img src="https://img.shields.io/badge/license-BSD--3--Clause-blue" alt="license">
 </p>
 
-<p align="center">
-  <a href="README.zh.md">中文</a> ·
-  <a href="#-quick-start">Quick Start</a> ·
-  <a href="#-what-it-does">What it does</a> ·
-  <a href="#-faq">FAQ</a>
-</p>
+**DSH Lark Bridge** connects a Feishu or Lark chat to DeepSeek Harness (DSH) on your computer. Check progress, change direction and approve or reject actions from your phone. Keep your computer and DSH online. No public IP is required.
 
----
+> **Maintenance mode** · Compatibility fixes and community contributions are welcome. For DSH 0.4, follow the [installation guide](#install). The npm release `0.9.14` targets older hosts.
 
-## 🤔 What it does
+## 💬 A task from your phone
 
-**Who it's for** — someone with one laptop, who works over Feishu, and wants an AI agent to touch their real files. No server, no ops, no public URL.
+> You spot a login bug on the way home and message your bot.<br>
+> “Fix the double submission on the login page. Run the related tests and leave the changes uncommitted.”
 
-**What it replaces** — the loop of *open the IDE → describe the task → watch it edit → switch back to chat to report*. That loop becomes one sentence in Feishu.
+![Example flow from chat to a local task, a one-time approval and test results](docs/assets/flow-en.png)
 
-**Why not another bridge** — most Feishu-agent bridges hand you a bot that answers messages. This hands you an agent with a terminal, approval gates and session memory — and it shares the same session library as your DSH Desktop, so work begun in the chat is still there when you open the desktop app.
+When a step requires permission, an approval card lets you decline or allow it once. Back at your desk, use `/session` to check the session ID and directory. Open the same session in DSH Desktop when both hosts share a session store.
 
-## 🧭 How it works
+## 🎛️ While the task runs
 
-![Architecture: a Feishu message travels over a WebSocket long connection into the local bridge, drives one dsh agent per chat, and flows back](docs/assets/architecture.png)
-
-- **In** — the message arrives over a WebSocket long connection. No callback URL, no reverse proxy, no public IP.
-- **Through** — the bridge maps each chat (DM or group) to its own `dsh` agent, which reads and writes your real working directory.
-- **Back** — thinking, approval requests and results return to the chat as native Feishu messages.
-- **Shared** — the `web` and `desktop` runtime forms share one `~/.dsh` session library.
-
-![Arbitration: a cloud ledger keyed per endpoint keeps one instance answering while the other stands by](docs/assets/arbitration.png)
-
-A cloud ledger keyed per endpoint (`deviceId` + `form` + `profile`) keeps one instance per endpoint answering and elects a successor when the active one goes quiet. Both forms read and write the same sessions, so failing over never loses the conversation.
-
-## ✨ Three things most bridges don't do
-
-### Runs on your machine, in minutes, with no public address
-
-One `pnpm dlx` command installs the plugin and boots the host; a QR code is the whole credential flow. The transport is an outbound WebSocket long connection — nothing has to reach you from the internet.
-
-### You can see what it's thinking
-
-Reasoning renders as Feishu's own *thinking* message. Tool calls arrive with their icon and the first lines of their result; the full output stays in the session log. Every turn closes with one plain line — how many tool calls it made, how long it took. Nothing has to be taken on faith. A message you send mid-turn lands in there too, right before the step it redirected.
-
-### A long task is not "fire and forget"
-
-Send a message while a turn is running and it follows `busyPolicy`: `queue` waits its turn, `steer` takes over at the next step boundary **without discarding work already done**, `inject` adds context without waking the driver. Risky operations become approval cards. Turn on `autoResumeGoals` and a goal picks itself back up after a restart.
-
-## 🚀 Quick Start
-
-**Prerequisites:** Node 22.19+ or 24+, [pnpm](https://pnpm.io/installation), a DeepSeek API key, Feishu on your phone.
-**Harness:** dsh `>=0.2.1-rc.1 <0.4.0 || 0.4.0-rc.2` (declared as `engines.dsh` in `package.json`).
-
-Unbound desktop progress and file paths stay private by default. Enable `mirrorExternalSessions` only when every chat is trusted.
-
-```sh
-# 1. install the plugin into a dsh profile and boot
-pnpm dlx @deepseek-ai/dsh plugin --profile web add @moyu-good/dsh-lark-bridge \
-  && pnpm dlx @deepseek-ai/dsh web
-
-# 2. a QR code prints → scan it with Feishu
-#    (this creates the app and its event subscription for you)
-
-# 3. open the dsh console → Settings → Models → paste your DeepSeek API key
-
-# 4. DM the bot, or @ it in a group. That's it.
-```
-
-Two traps, both real:
-
-- **Use `pnpm`, not `npx`.** On one machine this was recorded at about 20 seconds versus about 25 minutes (npm's serial reify), and on a ≤4 GB machine the npm process died with "JavaScript heap out of memory" mid-install. Those are the author's numbers, not a benchmark this repository reproduces — treat the gap as *large*, not as *exactly 20 vs 25*.
-- **Do not `npm i -g dsh-lark-bridge`.** That name on npm belongs to an unrelated project. This one is **`@moyu-good/dsh-lark-bridge`**.
+| Goal | In chat |
+|---|---|
+| Check the project | List directories with `/ws`. Pick the first with `/ws use 1`, then run `/new` in the bound directory. |
+| Change direction | Send a follow-up. It queues by default. With `busyPolicy=steer` it takes effect at the next step boundary. |
+| Stop the task | Send `/stop`, then inspect the state with `/session`. |
+| Find earlier work | Search this chat’s session history with `/sessions login`. |
 
 <details>
-<summary>First install fails on <code>protobufjs</code>? — two-minute fix</summary>
+<summary>Connection and multi-device setup</summary>
 
-pnpm 10 blocks dependency build scripts by default and exits non-zero with `ERR_PNPM_IGNORED_BUILDS`. The blocked script belongs to `protobufjs` (a Feishu SDK dependency); it only prints a version-scheme warning — no file written, no network.
+The bridge opens an outbound WebSocket. It maps conversations to DSH sessions by chat, thread or sender. DSH runs each task in its bound directory.
 
-Open `<your-home>/.dsh/profiles/web/pnpm-workspace.yaml` and set `protobufjs: false` under `allowBuilds`. After the failed install pnpm writes the literal text `set this to true or false` there — replace it with `false`. Then **re-run the same command**: a failed install leaves the profile half-configured (bundles are not merged when the install exits non-zero), so editing the file alone does not finish the job.
+![Local bridge architecture](docs/assets/architecture.png)
 
-`allowBuilds` (pnpm 10.26+) is the only key pnpm reads for this; `onlyBuiltDependencies` and the other legacy keys were removed in pnpm 11.
+Web and Desktop can share a session store. Arbitration distinguishes endpoints by device, runtime form and profile. Use `/bot devices` to check the active endpoint and run only one process per endpoint.
+
+![Endpoint arbitration](docs/assets/arbitration.png)
 
 </details>
 
-## 🎯 Three commands to try first
+<a id="install"></a>
 
-| Command | What you get |
+## 📦 Installation and compatibility
+
+| Host | Bridge | Source |
+|---|---|---|
+| DSH `0.4.0-rc.2` | `0.9.16-rc.1` | [Pinned GitHub revision](https://github.com/moyu-good/dsh-lark-bridge/tree/0f5469754673bf22e3976c7c2655f93e9e4d537e) |
+| DSH `>=0.2.1-rc.1 <0.3.0` | `0.9.14` | [Published npm release](https://www.npmjs.com/package/@moyu-good/dsh-lark-bridge/v/0.9.14) |
+
+These commands target the Web profile on an installed DSH `0.4.0-rc.2`. Check with `dsh --version` first. You’ll need Git, a Feishu or Lark account and a configured DSH model.
+
+```sh
+dsh plugin --profile web add "github:moyu-good/dsh-lark-bridge#0f5469754673bf22e3976c7c2655f93e9e4d537e"
+dsh web
+```
+
+Follow the QR prompt on first launch. Limit the app’s visibility before use. Configure `senderAllowlist`, `groupAllowlist` and `approvers` to control who can send tasks, which groups can use the bot and who can approve actions. Unbound session progress and file paths stay private by default.
+
+<details>
+<summary>Did pnpm block a build script?</summary>
+
+Check the package and commit in the prompt. If you trust these dependencies, merge the entries below into `allowBuilds` in `~/.dsh/profiles/web/pnpm-workspace.yaml`. Keep any existing entries. If you set `DSH_HOME`, use that directory instead.
+
+```yaml
+allowBuilds:
+  '@moyu-good/dsh-lark-bridge@https://codeload.github.com/moyu-good/dsh-lark-bridge/tar.gz/0f5469754673bf22e3976c7c2655f93e9e4d537e': true
+  protobufjs: true
+```
+
+Repeat the install command, then start the host. Look for `feishu-channel` in `dsh --profile web --dump-config` locally. Keep configuration output private because it can contain credentials.
+
+</details>
+
+<a id="commands"></a>
+
+## ⌨️ Three commands to try first
+
+| Command | Purpose |
 |---|---|
-| `/manual` | The full eight-section user guide, delivered in the chat |
-| `/balance` | Live DeepSeek balance, per currency and timestamped, with the current peak/off-peak phase |
-| `/bot devices` | Which endpoints are in the fleet, and which one is currently answering |
-
-Daily ops: run `pnpm dlx @deepseek-ai/dsh web` again (subsequent runs hit the pnpm store), or host it under systemd / supervisor. The package ships **prebuilt** — nothing compiles on install.
+| `/session` | Check the session, directory and model |
+| `/manual` | Open the guide in chat |
+| `/bot devices` | Identify the responding device |
 
 <details>
 <summary>💬 All capabilities</summary>
@@ -118,10 +98,10 @@ Daily ops: run `pnpm dlx @deepseek-ai/dsh web` again (subsequent runs hit the pn
 | 🎯 **Live goal / todo cards + auto-resume** | Phase changes stream into chat; `autoResumeGoals` (opt-in) re-arms after restarts |
 | ✋ **Mid-turn steering** | `busyPolicy`: `queue` (default) waits its turn, `steer` takes over at the next step boundary without discarding the work, `inject` adds context without waking the driver |
 | 📦 **Compaction transparency** | "Compacting…" → summary + released tokens; prunes report trimmed count |
-| 🧑‍💻 **Subagent fan-out** | Workflow runs stream as text lines: run start, child open/end, run end |
+| 🧑‍💻 **Workflow events** | Available on legacy hosts that emit workflow events. DSH 0.4 removed this event source. |
 | 👥 **Team panel** | When the host runs a team, one card shows the members, shared tasks and messages between them, updated in place |
 | 🔍 **Session history search** | `/sessions <keyword>` full-text search over this chat's stored history |
-| 🌐 **Multi-surface fleet sync** | `web` and `desktop` forms share one session library; per-endpoint cloud arbitration (`deviceId:form:profile`) — no double replies, automatic failover election |
+| 🌐 **Shared sessions** | Web and Desktop can access the same history when configured with the same store. Run one process per endpoint. |
 | 🔄 **Interactive account switcher** | `/bot account` stores/switches/forgets Feishu-app credentials from a card; shared settings push it to every surface |
 | 💰 **Balance & peak/off-peak awareness** | `/balance` live DeepSeek balance (per currency, timestamped); the prompt embeds the tariff table so batch work lands in half-price windows |
 | 🛠️ **Native Feishu agent tools** | `feishu_notify` proactive messages, `feishu_drive_*` cloud-drive scratchpad reachable from any device |
@@ -268,7 +248,7 @@ No. The transport is a WebSocket long connection; the app must use long-connecti
 <details>
 <summary>I have DSH Desktop and the web host — will they both answer?</summary>
 
-No. Both share one `~/.dsh` session library, and cloud arbitration is keyed per endpoint (`deviceId:form:profile`): exactly one instance replies per endpoint at any moment, and if the active one goes silent the freshest endpoints elect a successor on the next message. `/bot devices` shows who.
+They can. Check `/bot devices`. Two processes with the same device, runtime form and profile share one endpoint key, so arbitration cannot distinguish them. Keep one process per endpoint.
 
 </details>
 
@@ -356,7 +336,6 @@ The suite lives in `tests/` — vitest suites (75), including harness-based fake
 - **[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)** — how people are expected to treat each other here.
 - **Issue templates** — under [.github/ISSUE_TEMPLATE](.github/ISSUE_TEMPLATE). A report that fills in the environment section is answered faster.
 
-Listed in 9 plugin directories, including [dshbase (verified)](https://dshbase.com/plugins/moyu-good-dsh-lark-bridge/). Most directories read the version from npm; **the repository tag is the truth** — install from npm (`@moyu-good/dsh-lark-bridge`) or straight from a tag.
 
 ## 📄 License
 
