@@ -1,12 +1,12 @@
 {
   "name": "@moyu-good/dsh-lark-bridge",
-  "version": "0.9.15",
+  "version": "0.9.16-rc.1",
   "description": "Feishu (Lark) IM bot channel for DeepSeek Harness agents — per-chat sessions, native thinking process, interactive approval cards, WebSocket long connection.",
   "type": "module",
   "packageManager": "pnpm@11.7.0",
   "engines": {
     "node": "^22.19.0 || >=24.0.0",
-    "dsh": ">=0.2.1-rc.1 <0.4.0"
+    "dsh": ">=0.2.1-rc.1 <0.4.0 || 0.4.0-rc.2"
   },
   "scripts": {
     "build": "node scripts/clean.mjs && tsc -p tsconfig.json && tsdown",

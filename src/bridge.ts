@@ -53,7 +53,8 @@ import { isAssistantMessageEvent, isTeamRelayMessageEvent, isCompactionEndEvent,
   isTeamMessageEvent,
   isTeamMessageDeliveredEvent,
   isScheduleDrivenMessage,
-  workspaceDirectory} from './host.ts'
+  workspaceDirectory,
+} from './host.ts'
 import { createCotRenderer } from './cot.ts'
 import type { CotPort } from './cot.ts'
 import { readChatWorkspaces, writeChatWorkspace } from './chat-workspace.ts'
@@ -1483,6 +1484,8 @@ export function installBridge(
       request: HostUserQuestionRequest,
       next: () => Promise<HostQuestionAnswer>,
     ): Promise<HostQuestionAnswer> => {
+      // Desktop and other IM adapters must retain their own question UI.
+      if (!request.agent || !bySession.has(request.agent.session.id)) return await next()
       try {
         return await questions.provider.ask(request)
       } catch (error) {
@@ -1748,7 +1751,8 @@ export function installBridge(
       const handle = await agents.create({
         sessionId,
         meta: {
-          cwd: workspace?.path ?? dir,
+          cwd: workspace === undefined ? dir : workspaceDirectory(workspace,
+            ctx.get('workspaceRegistry') as HostWorkspaceRegistry | undefined) ?? dir,
           ...composition.presetId === undefined ? {} : { agentPreset: composition.presetId },
         },
         agentOptions: modelSelection(),
@@ -2884,6 +2888,8 @@ export function installBridge(
         // answer carries better than a duplicate here.
         return
       }
+      // Unbound desktop work may carry private paths as well as progress.
+      if (!config.mirrorExternalSessions) return
       // 外勤会话镜像 (P141, 09-15 令：实时多agent实况)：既未绑定、也非
       // 子会话的独立会话（并行开发线/CLI 运行）→ 按会话节流（60s）推一行进度/
       // 完结到绑定聊天。聊天自身会话走下方渲染管线，互不重复。
@@ -2914,10 +2920,6 @@ export function installBridge(
         }
         return
       }
-      // The external-session mirror below pushes another desktop/CLI session's
-      // progress into every chat this bridge serves. A deployment that does
-      // not want unrelated sessions in the chat turns it off here.
-      if (!config.mirrorExternalSessions) return
       const notable = isStepStartEvent(event) || isTurnEndEvent(event)
       const nowMs = Date.now()
       const last = externalMirrorAt.get(session.id)

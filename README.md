@@ -63,7 +63,9 @@ Send a message while a turn is running and it follows `busyPolicy`: `queue` wait
 ## 🚀 Quick Start
 
 **Prerequisites:** Node 22.19+ or 24+, [pnpm](https://pnpm.io/installation), a DeepSeek API key, Feishu on your phone.
-**Harness:** dsh `>= 0.2.1-rc.1 < 0.4.0` (declared as `engines.dsh` in `package.json`).
+**Harness:** dsh `>=0.2.1-rc.1 <0.4.0 || 0.4.0-rc.2` (declared as `engines.dsh` in `package.json`).
+
+Unbound desktop progress and file paths stay private by default. Enable `mirrorExternalSessions` only when every chat is trusted.
 
 ```sh
 # 1. install the plugin into a dsh profile and boot
@@ -339,7 +341,7 @@ Repo map, the branch/MR flow and the version policy live in **[CONTRIBUTING.md](
 
 ```sh
 pnpm hygiene                    # repo hygiene (deployment terms stay local)
-pnpm test                       # 737 tests in 75 spec files
+pnpm test                       # 739 tests in 75 spec files
 pnpm contract-test              # 43 host-contract checks
 pnpm contract-drift             # drift check against upstream dsh master
 node scripts/check-readme-parity.mjs   # the two READMEs stay in step

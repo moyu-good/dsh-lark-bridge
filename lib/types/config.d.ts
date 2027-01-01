@@ -145,9 +145,8 @@ export interface Config {
     /**
      * Mirror turn/step progress of sessions this chat does not own (another
      * DSH Desktop or CLI session running on the same host) into every bound
-     * chat, at most once a minute per session. On by default so work started
-     * outside Feishu is still visible there; turn it off when unrelated
-     * desktop sessions should stay out of the chat.
+     * chat, at most once a minute per session. Opt in only for trusted chats.
+     * This also covers unbound file announcements including local paths.
      */
     mirrorExternalSessions?: boolean;
     /**

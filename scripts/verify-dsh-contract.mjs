@@ -24,13 +24,13 @@ const RAW = 'https://raw.githubusercontent.com/deepseek-ai/deepseek-harness/mast
  * a shape mismatch bites. Both are checked: the tag for what runs today,
  * the branch for what comes next.
  */
-const PROD_TAG = 'dsh-v0.2.1-rc.2'
+const PROD_TAG = 'dsh-v0.4.0-rc.2'
 const RAW_TAG = `https://raw.githubusercontent.com/deepseek-ai/deepseek-harness/${PROD_TAG}/`
 const FILES = {
   agent: 'packages/core/agent/src/runtime-types.ts',
   goal: 'packages/goal/goal/src/domain.ts',
   subagent: 'packages/subagent/subagent/src/types.ts',
-  workflow: 'packages/workflow/workflow/src/index.ts',
+  workspace: 'packages/workspace/workspace/src/types.ts',
   jobs: 'packages/jobs/jobs/src/index.ts',
   jobsTypes: 'packages/jobs/jobs/src/types.ts',
   feedback: 'packages/feedback/message-feedback/src/types.ts',
@@ -148,14 +148,14 @@ const checks = [
     pattern: /resolve\(id\?: string\): Promise[\s\S]*mount\(ctx: Context, id\?: string\): Promise/,
   },
   {
-    name: 'workflow/log is a two-argument event',
-    file: 'workflow',
-    pattern: /'workflow\/log'\(info: WorkflowRunInfo, message: string\): void/,
+    name: 'workspace environment keeps its mainDirectory resolver',
+    file: 'workspace',
+    pattern: /mainDirectory\(id: EnvironmentId\): string/,
   },
   {
-    name: 'workflow/phase is a two-argument event',
-    file: 'workflow',
-    pattern: /'workflow\/phase'\(info: WorkflowRunInfo, title: string\): void/,
+    name: 'workspace still exposes defaultEnvironmentId and attachSession',
+    file: 'workspace',
+    pattern: /(?=[\s\S]*defaultEnvironmentId)(?=[\s\S]*attachSession\(sessionId: SessionId\))/,
   },
   {
     name: 'jobs exposes the events stream with subscribe (0.1.7 replacement for onJobDone)',
@@ -348,6 +348,15 @@ async function fetchTree(base) {
 }
 
 async function main() {
+  // Workflow was removed in 0.4. Verify its optional listeners against
+  // the last supported legacy baseline, never as an active 0.4 capability.
+  const legacy = await fetch('https://raw.githubusercontent.com/deepseek-ai/deepseek-harness/dsh-v0.2.1-rc.2/packages/workflow/workflow/src/index.ts')
+  if (!legacy.ok) throw new Error('legacy workflow verification failed: ' + legacy.status)
+  const workflow = await legacy.text()
+  for (const sig of ["'workflow/log'(info: WorkflowRunInfo, message: string): void", "'workflow/phase'(info: WorkflowRunInfo, title: string): void"]) {
+    if (!workflow.includes(sig)) throw new Error('legacy workflow drift: ' + sig)
+  }
+  console.log('Legacy workflow checked on 0.2.1 only; unavailable in 0.4')
   const sources = await fetchTree(RAW)
   let prodSources
   try {
@@ -358,7 +367,7 @@ async function main() {
   const { readFileSync } = await import('node:fs')
   const host = readFileSync(new URL('../src/host.ts', import.meta.url), 'utf8')
 
-  let failed = 0
+  let failed = prodSources === undefined ? 1 : 0
   for (const check of checks) {
     const ok = check.pattern.test(sources[check.file])
     console.log(`${ok ? '  ✅' : '  ❌'} ${check.name}`)
@@ -445,7 +454,7 @@ async function main() {
     console.log(`${ok ? '  ✅' : '  ❌'} host.ts: ${name}`)
     if (!ok) failed += 1
   }
-  console.log(failed === 0 ? `\n契约无漂移（远端分支、生产版本 ${PROD_TAG}、本机上游树）` : `\n${failed} 项漂移`)
+  console.log(failed === 0 ? `\n已核验的契约无漂移（master、${PROD_TAG}，本机核验范围见上文）` : `\n${failed} 项漂移`)
   process.exit(failed === 0 ? 0 : 1)
 }
 

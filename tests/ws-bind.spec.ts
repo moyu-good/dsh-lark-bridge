@@ -118,3 +118,20 @@ describe('/ws use 的绑定要活过 /new', () => {
     }
   })
 })
+
+it('uses the canonical 0.4 environment directory on agent creation', async () => {
+  const project = resolve(mkdtempSync(join(tmpdir(), 'canonical-ws-')))
+  const registry = createFakeWorkspaces({ [project]: 'canonical' }, { modern: true }).service
+  const workspaces = { ...registry, resolveByPath: async () => registry.list()[0] }
+  const harness = await mountChannel({ cwd: process.cwd() }, { workspaces })
+  try {
+    await harness.fake.emitMessage(fakeMessage({ content: '/session' }))
+    await vi.waitFor(() => expect(harness.agents.created[0]?.meta?.cwd).toBe(project), PATIENCE)
+    const other = { agent: { session: { id: 'desktop-only' } }, questions: [] }
+    const fallback = vi.fn(async () => ({ answers: [] }))
+    await harness.ctx.waterfall('user-questions/request', other, fallback)
+    expect(fallback).toHaveBeenCalledOnce()
+  } finally {
+    await harness.dispose()
+  }
+})

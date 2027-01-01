@@ -12,7 +12,7 @@ import { fakeMessage, mountChannel } from './harness.ts'
  */
 describe('a declaration from a session this chat does not own', () => {
   it('is reported, not dropped without a word', async () => {
-    const harness = await mountChannel()
+    const harness = await mountChannel({ mirrorExternalSessions: true })
     await harness.fake.emitMessage(fakeMessage())
     await vi.waitFor(() => { expect(harness.agents.created).toHaveLength(1) }, { timeout: 20_000, interval: 50 })
     const before = harness.fake.sent.length
@@ -41,8 +41,8 @@ describe('a declaration from a session this chat does not own', () => {
 })
 
 describe('progress mirror of a session this chat does not own', () => {
-  it('mirrors its turn progress into the chat by default', async () => {
-    const harness = await mountChannel()
+  it('mirrors its turn progress into the chat when enabled', async () => {
+    const harness = await mountChannel({ mirrorExternalSessions: true })
     try {
       await harness.fake.emitMessage(fakeMessage())
       await vi.waitFor(() => { expect(harness.agents.created).toHaveLength(1) }, { timeout: 20_000, interval: 50 })
@@ -60,8 +60,8 @@ describe('progress mirror of a session this chat does not own', () => {
     }
   })
 
-  it('stays quiet when mirrorExternalSessions is off', async () => {
-    const harness = await mountChannel({ mirrorExternalSessions: false })
+  async function checkPrivate(options: { mirrorExternalSessions?: boolean }) {
+    const harness = await mountChannel(options)
     try {
       await harness.fake.emitMessage(fakeMessage())
       await vi.waitFor(() => { expect(harness.agents.created).toHaveLength(1) }, { timeout: 20_000, interval: 50 })
@@ -70,11 +70,18 @@ describe('progress mirror of a session this chat does not own', () => {
         type: 'step/start',
         data: { turn: 7, step: 1 },
       })
+      harness.ctx.emit('session/event', { id: 'session-external-probe' }, {
+        type: 'deliverables/presented',
+        data: { turn: 7, callId: 'private', files: [{ path: 'private-report.html' }] },
+      })
       await new Promise((resolve) => setTimeout(resolve, 400))
+      expect(JSON.stringify(harness.fake.sent.slice(before))).not.toContain('private-report.html')
       const texts = harness.fake.sent.slice(before).map(s => String((s.input as { markdown?: string }).markdown ?? ''))
       expect(texts.some(text => text.includes('T7 进行中'))).toBe(false)
     } finally {
       await harness.dispose()
     }
-  })
+  }
+  it('keeps unrelated files and progress private by default', () => checkPrivate({}))
+  it('keeps unrelated files and progress private when disabled', () => checkPrivate({ mirrorExternalSessions: false }))
 })

@@ -87,13 +87,21 @@ for (const [iface, pkg] of Object.entries(SERVICES)) {
   }
   const src = findPackageSource(pkg)
   if (src === null) {
-    console.log(`\n? ${iface} → ${pkg}: 包未找到，跳过`)
+    missing += methods.length
+    console.log(`\n? ${iface} → ${pkg}: 包未找到`)
     continue
   }
   console.log(`\n【${iface}】→ ${pkg}`)
   for (const fn of methods) {
     checked += 1
     const re = new RegExp(`\\b${fn}\\s*[(:<]`)
+    // Since 0.3 the forms service replaces namespace registration. runtime.ts
+    // uses the shared settings store only on this branch of the contract.
+    if (iface === 'HostSettings' && fn === 'register' && !re.test(src)
+      && /\bdescribe\s*\(/.test(src) && /\bupdate\s*\(/.test(src)) {
+      console.log('   ✅ SettingsForms.describe/update (shared credentials fallback)')
+      continue
+    }
     const ok = re.test(src)
     if (!ok) missing += 1
     console.log(`   ${ok ? '✅' : '❌'} ${fn}`)
@@ -103,3 +111,5 @@ for (const [iface, pkg] of Object.entries(SERVICES)) {
 console.log('\n' + '='.repeat(76))
 console.log(`检查 ${checked} 个方法，${missing} 个在宿主源码中找不到`)
 console.log('='.repeat(76))
+
+if (missing > 0 || checked === 0) process.exitCode = 1
