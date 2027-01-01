@@ -8,10 +8,15 @@
  *
  * 用法: node scripts/audit-host-contract.mjs
  */
-import { readFileSync, existsSync, readdirSync } from 'node:fs'
+import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs'
 import { join, resolve as resolvePath } from 'node:path'
 
 // 用环境变量定位 dsh 安装，不硬编码机器相关路径（仓库 hygiene 规则禁止 WSL 挂载路径）。
+//
+// 两种来源都支持：
+//   DSH_SRC_ROOT=<dir>   已导出 `<pkg>/src/**/*.ts` 的目录（发布包从 0.3.0 起只带 src，不带 lib/types/*.d.ts）
+//   DSH_HOME=<dir>       源码树或安装树根，读 `node_modules/@deepseek-ai/<pkg>/lib/types/*.d.ts`
+const SRC_ROOT = process.env.DSH_SRC_ROOT ?? null
 const DSH_ROOT = process.env.DSH_HOME
   ?? resolvePath(process.env.HOME ?? '/root', '..', '..', 'PROJECT', 'deepseek-harness-0.1.7-rc.2')
 const DSH = join(DSH_ROOT, 'node_modules', '@deepseek-ai')
@@ -38,7 +43,22 @@ function methodNames(iface) {
     .map(x => x[1])
 }
 
+/** 递归读一个目录下的全部 .ts 源码文本，用于只发布 src 的包。 */
+function readTree(dir) {
+  const parts = []
+  for (const name of readdirSync(dir)) {
+    const full = join(dir, name)
+    const stat = statSync(full)
+    if (stat.isDirectory()) parts.push(readTree(full))
+    else if (name.endsWith('.ts')) parts.push(readFileSync(full, 'utf8'))
+  }
+  return parts.join('\n')
+}
+
 function findPackageSource(pkg) {
+  // 0.3.0 起的发布包只带 src/**/*.ts，不再带 lib/types/*.d.ts。
+  const srcDir = SRC_ROOT === null ? null : join(SRC_ROOT, pkg, 'src')
+  if (srcDir !== null && existsSync(srcDir)) return readTree(srcDir)
   const root = join(DSH, pkg, 'lib', 'types')
   if (!existsSync(root)) return null
   // 优先 index.d.ts，否则合并 types 目录下全部 d.ts
@@ -51,8 +71,9 @@ function findPackageSource(pkg) {
   return parts.length > 0 ? parts.join('\n') : null
 }
 
+const SOURCE_LABEL = SRC_ROOT !== null ? `导出源码 ${SRC_ROOT}` : `安装树 ${DSH_ROOT}`
 console.log('='.repeat(76))
-console.log('host.ts 契约系统性排查（对照本地 dsh 0.1.7-rc.2）')
+console.log(`host.ts 契约系统性排查（对照 ${SOURCE_LABEL}）`)
 console.log('='.repeat(76))
 
 let missing = 0
@@ -80,5 +101,5 @@ for (const [iface, pkg] of Object.entries(SERVICES)) {
 }
 
 console.log('\n' + '='.repeat(76))
-console.log(`检查 ${checked} 个方法，${missing} 个在 0.1.7 中找不到`)
+console.log(`检查 ${checked} 个方法，${missing} 个在宿主源码中找不到`)
 console.log('='.repeat(76))

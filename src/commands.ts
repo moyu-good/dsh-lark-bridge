@@ -12,6 +12,7 @@
 import type { Context } from '@deepseek-ai/cordis'
 import type { AuditStats, HostAgent, HostAgentPresets, HostCommands, HostDefaultModel, HostJobs, HostLlm, HostLoaderEntry, HostMessageFeedback, HostSession, HostSessionPersistence, HostSessionQuery, HostSkills, HostTokenMeter, HostWorkspaceRegistry, ScheduleEntry,
   HostTools,} from './host.ts'
+import { workspaceDirectory } from './host.ts'
 import { createHash } from 'node:crypto'
 import { resolve } from 'node:path'
 import { DEFAULT_LIMITS } from './config.ts'
@@ -981,9 +982,16 @@ function runWsCommand(
   // Numbered in registry order, so `/ws use <n>` can name a row the reader is
   // looking at instead of asking them to retype a long path.
   const rows = shown.map((w, i) => {
-    const mark = wanted !== undefined && workspaceKey(w.path) === wanted ? ' ← 当前' : ''
-    const title = w.id === w.path || !w.id ? '' : `（${w.id}）`
-    return `${i + 1}. \`${w.path}\`${title}${mark}`
+    // dsh <= 0.3.x: directory on `w.path`; dsh >= 0.4.0: resolved through the
+    // workspace's default environment id. Never let one unreadable record
+    // take the whole command down — list it as unavailable.
+    const dir = workspaceDirectory(w, workspaces)
+    const mark = dir !== undefined && wanted !== undefined && workspaceKey(dir) === wanted ? ' ← 当前' : ''
+    const label = typeof w.title === 'string' && w.title !== ''
+      ? `（${w.title}）`
+      : (dir !== undefined && w.id === dir || !w.id ? '' : `（${w.id}）`)
+    if (dir === undefined) return `${i + 1}. （目录不可用）${label}`
+    return `${i + 1}. \`${dir}\`${label}${mark}`
   })
   if (rows.length === 0) {
     return {

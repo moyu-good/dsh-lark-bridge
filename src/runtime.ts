@@ -19,7 +19,7 @@ import { beginOnboarding } from './onboarding.ts'
 import type { LarkCredentials, OnboardedApp, RegisterAppPort } from './onboarding.ts'
 import { describeAuthorization, resolveAuthorization } from './authorization.ts'
 import { setSyncContext } from './sync/bot-command.ts'
-import { readSettings } from './sync/settings-store.ts'
+import { readSettings, saveAppCredentials } from './sync/settings-store.ts'
 import { startControlApi } from './sync/control-api.ts'
 import { heartbeat, selfEntry } from './sync/peers.ts'
 import { detectRuntimeForm, defaultProfileFor } from './form.ts'
@@ -356,8 +356,13 @@ export function apply(ctx: Context, config: Config): void {
 
     let resolved = resolveConfig(config)
     let persist = async (_app: OnboardedApp): Promise<boolean> => false
+    let scopePersists = false
     const settings = ctx.get('settings') as HostSettings | undefined
-    if (settings !== undefined) {
+    // dsh 0.3 exposes a `settings` service again, but its API is SettingsForms
+    // (describe/update by entry id) — there is no `register()` scope any more.
+    // An onboarded credential must still survive a restart, so when the old
+    // scope API is absent it is written to the shared settings file below.
+    if (settings !== undefined && typeof (settings as { register?: unknown }).register === 'function') {
       try {
         const scope = settings.register(SETTINGS_NAMESPACE, Config, { base: config })
         resolved = resolveConfig(scope.get() as Config)
@@ -365,6 +370,7 @@ export function apply(ctx: Context, config: Config): void {
           await scope.update(credentials)
           return true
         }
+        scopePersists = true
       } catch (error) {
         ctx.logger.error(
           'settings registration failed; continuing with entry config only: %s',
@@ -389,6 +395,20 @@ export function apply(ctx: Context, config: Config): void {
     } catch (error) {
       ctx.logger.error('dual-end sync: shared settings overlay failed: %s',
         error instanceof Error ? error.message : error)
+    }
+    if (!scopePersists) {
+      // No legacy settings scope (0.3.x): keep the onboarded credentials in the
+      // shared settings file every form reads back at boot.
+      persist = async (credentials) => {
+        try {
+          await saveAppCredentials(credentials)
+          return true
+        } catch (error) {
+          ctx.logger.error('dsh-lark-bridge: saving onboarded credentials failed: %s',
+            error instanceof Error ? error.message : error)
+          return false
+        }
+      }
     }
     startSyncLayer(resolved)
     if (hasCredentials(resolved)) {

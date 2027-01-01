@@ -63,7 +63,7 @@ Send a message while a turn is running and it follows `busyPolicy`: `queue` wait
 ## 🚀 Quick Start
 
 **Prerequisites:** Node 22.19+ or 24+, [pnpm](https://pnpm.io/installation), a DeepSeek API key, Feishu on your phone.
-**Harness:** dsh `>= 0.2.1-rc.1 < 0.3.0` (declared as `engines.dsh` in `package.json`).
+**Harness:** dsh `>= 0.2.1-rc.1 < 0.4.0` (declared as `engines.dsh` in `package.json`).
 
 ```sh
 # 1. install the plugin into a dsh profile and boot
@@ -195,6 +195,7 @@ Set `locale: zh|en` to pin the slash-panel and help wording; otherwise it follow
 | `outbound.allowedFileDirs` | unset → disabled | Local dirs `send_file` may read from |
 | `chronicleEndpoint` | `''` | Optional external ledger: one POST per accepted inbound user message |
 | `announceSubagents` | `true` | Announce a delegation in the chat when it is made |
+| `mirrorExternalSessions` | `true` | Mirror progress of sessions this chat does not own (other Desktop/CLI sessions) into every bound chat, at most once a minute per session |
 | `autoResumeGoals` | `false` | Re-arm an active goal after a restart — off unless you turn it on |
 | `provideSessionController` | `false` | Supply the `sessionController` service `dsh-schedule` needs when the profile has no Web bundle; leave off on a profile that composes one |
 | `restartCommand` | unset → `/restart` unavailable | Command that restarts the host; runs in a detached child after 2.5 s (POSIX `sh`, Windows PowerShell) |
@@ -338,7 +339,7 @@ Repo map, the branch/MR flow and the version policy live in **[CONTRIBUTING.md](
 
 ```sh
 pnpm hygiene                    # repo hygiene (deployment terms stay local)
-pnpm test                       # 731 tests in 75 spec files
+pnpm test                       # 737 tests in 75 spec files
 pnpm contract-test              # 43 host-contract checks
 pnpm contract-drift             # drift check against upstream dsh master
 node scripts/check-readme-parity.mjs   # the two READMEs stay in step

@@ -696,20 +696,27 @@ export function createFakePresets(ids: string[] = ['default'], defaultId = ids[0
   return { presets, mounted, resolved }
 }
 
-/** An in-memory `workspaceRegistry` recording lookups, creations, and attachments. */
-export function createFakeWorkspaces(registered: Record<string, string> = {}) {
+/**
+ * An in-memory `workspaceRegistry` recording lookups, creations, and attachments.
+ *
+ * `modern: true` mimics dsh >= 0.4.0: records carry `defaultEnvironmentId`
+ * instead of `path`, and directories live in `service.environments`.
+ */
+export function createFakeWorkspaces(registered: Record<string, string> = {}, options: { modern?: boolean } = {}) {
   const created: string[] = []
   const attached: { workspaceId: string; sessionId: string }[] = []
   const state = { failAttach: false }
-  const entity = (path: string, id: string) => ({
-    id,
-    path,
-    async attachSession(sessionId: string) {
+  const entity = (path: string, id: string) => {
+    const attachSession = async (sessionId: string) => {
       if (state.failAttach) throw new Error('cwd does not match the workspace path (fake)')
       attached.push({ workspaceId: id, sessionId })
-    },
-  })
-  const service = {
+    }
+    if (options.modern) {
+      return { id, title: path.split(/[\\/]/).filter(Boolean).pop() ?? path, defaultEnvironmentId: `env_${id}`, attachSession }
+    }
+    return { id, path, attachSession }
+  }
+  const base = {
     async resolveByPath(path: string) {
       const id = registered[path]
       return id === undefined ? undefined : entity(path, id)
@@ -725,6 +732,18 @@ export function createFakeWorkspaces(registered: Record<string, string> = {}) {
       return entity(path, id)
     },
   }
+  const service = options.modern
+    ? {
+        ...base,
+        environments: {
+          mainDirectory(environmentId: string) {
+            const entry = Object.entries(registered).find(([, id]) => `env_${id}` === environmentId)
+            if (entry === undefined) throw new Error(`unknown environment ${environmentId} (fake)`)
+            return entry[0]
+          },
+        },
+      }
+    : base
   return { service, created, attached, state }
 }
 
@@ -868,4 +887,3 @@ export function localStamp(at: number): string {
 export function localClock(at: number): string {
   return localStamp(at).slice(11)
 }
-

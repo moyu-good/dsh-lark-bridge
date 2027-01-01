@@ -6,6 +6,39 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.9.15] — 2026-12-16
+
+Adapts the bridge to dsh 0.3.0-rc.2 (rc.1 was checked too), the engine
+generation after the 0.2.x line this fork was validated on.
+
+- `engines.dsh` widened from `>=0.2.1-rc.1 <0.3.0` to
+  `>=0.2.1-rc.1 <0.4.0`, so a 0.3.x harness accepts the bundle instead of
+  refusing to install it. The shipped 0.3 packages no longer carry
+  `lib/types/*.d.ts`, which is why the old floor read as if 0.3 were
+  unsupported.
+- dsh 0.3 exposes a `settings` service again, but as SettingsForms
+  (`describe`/`update`) — there is no `register()` scope any more. The old
+  call failed into its catch and an onboarded app credential stayed in
+  process memory only. On a host without that legacy method the bridge now
+  saves the onboarded credentials into the shared
+  `$DSH_HOME/dsh-lark-bridge/settings.json` (`saveAppCredentials`), which
+  every profile overlays at boot. Added a regression test for that store
+  call.
+- `scripts/audit-host-contract.mjs` reads a package's `src` when the package
+  does not ship declarations, and takes that root from `DSH_SRC_ROOT`. On
+  0.3.0-rc.2 it checks the same 21 mirrored methods and reports one miss,
+  `HostSettings.register` — the old settings-scope API is genuinely gone.
+  The call is now gated by a function check.
+- Verified on 0.3.0-rc.2: `typecheck` clean, `plugin-contract-test` 43/0,
+  vitest 734/734, the bundle loads in a web profile and completes first
+  contact, and a live Feishu DM round trip through the desktop profile
+  (session created, reply delivered).
+- New `mirrorExternalSessions` config (default `true`): the progress mirror
+  that pushes another Desktop/CLI session's lines (「⚙️ [会话 …] T7 进行中」)
+  into every bound chat can now be turned off. Before, a long DSH Desktop
+  conversation filled the Feishu chat with those lines and there was no way
+  to stop them short of editing the source.
+
 ## [0.9.14] — 2026-12-09
 
 Same code as 0.9.12 and 0.9.13. The separator test in `session-label` used a

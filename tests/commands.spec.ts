@@ -1209,6 +1209,54 @@ describe('/ws command', () => {
     // 被点名的目录仍是真实条目，不是编出来的。
     expect(outcome.reply).toMatch(/really-long-workspace-name-for-scrollback-\d+/)
   })
+
+  // dsh 0.4.0 的工作区记录不再带 path：目录在默认 environment 上，
+  // 只能经 workspaceRegistry.environments.mainDirectory(id) 取得。
+  it('reads directories through the default environment on dsh 0.4 records', async () => {
+    const dirs: Record<string, string> = {
+      env_a: '/home/user/project-a',
+      env_b: '/srv/work/project-b',
+    }
+    const modern = {
+      environments: {
+        mainDirectory(id: string) {
+          const dir = dirs[id]
+          if (dir === undefined) throw new Error(`unknown environment ${id}`)
+          return dir
+        },
+      },
+      resolveByPath: async () => undefined,
+      create: async () => ({ id: 'x', attachSession: async () => undefined }),
+      list: () => [
+        { id: 'ws_project-a', title: 'project-a', defaultEnvironmentId: 'env_a', attachSession: async () => undefined },
+        { id: 'ws_project-b', title: 'project-b', defaultEnvironmentId: 'env_b', attachSession: async () => undefined },
+      ],
+    }
+    const outcome = await runWs(modern as never, '/srv/work/project-b')
+    expect(outcome.resolved).toBe(true)
+    expect(outcome.reply).toContain('/home/user/project-a')
+    expect(outcome.reply).toContain('/srv/work/project-b')
+    expect(outcome.reply).toContain('project-b')
+    const lines = outcome.reply.split('\n')
+    expect(lines.find(line => line.includes('/srv/work/project-b'))).toContain('← 当前')
+    expect(lines.find(line => line.includes('/home/user/project-a'))).not.toContain('← 当前')
+  })
+
+  it('lists an unresolvable workspace as unavailable instead of throwing', async () => {
+    const modern = {
+      environments: {
+        mainDirectory() {
+          throw new Error('environment record is gone')
+        },
+      },
+      resolveByPath: async () => undefined,
+      create: async () => ({ id: 'x', attachSession: async () => undefined }),
+      list: () => [{ id: 'ws_bad', defaultEnvironmentId: 'env_bad', attachSession: async () => undefined }],
+    }
+    const outcome = await runWs(modern as never, undefined)
+    expect(outcome.resolved).toBe(true)
+    expect(outcome.reply).toContain('目录不可用')
+  })
 })
 
 

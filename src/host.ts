@@ -340,17 +340,59 @@ export interface HostAgentPresets {
   recompose(agentCtx: Context, id: string): Promise<unknown>
 }
 
-/** One workspace record (subset of the host `Workspace` entity). */
+/**
+ * One workspace record (subset of the host `Workspace` entity).
+ *
+ * Up to dsh 0.3.x the record carried its canonical directory as `path`.
+ * dsh 0.4.0 split directories into environments: a workspace only names its
+ * `defaultEnvironmentId`, and the directory is read from
+ * `workspaceRegistry.environments.mainDirectory(id)`. Both shapes are kept
+ * optional so one bundle serves either host generation.
+ */
 export interface HostWorkspace {
   readonly id: string
-  /** The record's canonical (realpath) directory. */
-  readonly path: string
+  /** Display name (dsh 0.4.0+); older hosts only had {@link id}. */
+  readonly title?: string
+  /** dsh <= 0.3.x: the record's canonical (realpath) directory. */
+  readonly path?: string
+  /** dsh >= 0.4.0: environment whose main directory is this workspace's cwd. */
+  readonly defaultEnvironmentId?: string
   /**
    * Account one session under this workspace. Validates the session header's
-   * cwd against {@link path}, so a session created with that exact value
-   * attaches and one created with an uncanonicalized variant is rejected.
+   * cwd against the workspace directory, so a session created with that exact
+   * value attaches and one created with an uncanonicalized variant is rejected.
    */
   attachSession(id: string): Promise<unknown>
+}
+
+/** The environment store exposed by `workspaceRegistry.environments` (dsh >= 0.4.0). */
+export interface HostWorkspaceEnvironments {
+  /** Main directory of one environment; throws when the id is unknown. */
+  mainDirectory(id: string): string
+}
+
+/**
+ * Directory of one workspace record across host generations.
+ *
+ * dsh <= 0.3.x stored `path` on the record. dsh 0.4.0 stores only
+ * `defaultEnvironmentId`, so the directory comes from the registry's
+ * environment store. Returns undefined instead of throwing when neither shape
+ * yields a directory, letting callers degrade one row instead of failing a
+ * whole command.
+ */
+export function workspaceDirectory(
+  workspace: HostWorkspace,
+  registry?: HostWorkspaceRegistry,
+): string | undefined {
+  if (typeof workspace.path === 'string' && workspace.path !== '') return workspace.path
+  const environmentId = workspace.defaultEnvironmentId
+  if (typeof environmentId !== 'string' || environmentId === '') return undefined
+  try {
+    const dir = registry?.environments?.mainDirectory(environmentId)
+    return typeof dir === 'string' && dir !== '' ? dir : undefined
+  } catch {
+    return undefined
+  }
 }
 
 /**
@@ -360,6 +402,8 @@ export interface HostWorkspace {
  */
 /** The `workspaceRegistry` service (subset of the host registry), extended with the synchronous `list()`. */
 export interface HostWorkspaceRegistry {
+  /** Environment store (dsh >= 0.4.0); absent on older hosts. */
+  readonly environments?: HostWorkspaceEnvironments
   /** The record for a canonical path, or undefined when none is registered. */
   resolveByPath(path: string): Promise<HostWorkspace | undefined>
   /** Register a workspace for a directory; at most one record exists per canonical path. */

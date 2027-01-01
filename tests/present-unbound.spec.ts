@@ -39,3 +39,42 @@ describe('a declaration from a session this chat does not own', () => {
     await harness.dispose()
   })
 })
+
+describe('progress mirror of a session this chat does not own', () => {
+  it('mirrors its turn progress into the chat by default', async () => {
+    const harness = await mountChannel()
+    try {
+      await harness.fake.emitMessage(fakeMessage())
+      await vi.waitFor(() => { expect(harness.agents.created).toHaveLength(1) }, { timeout: 20_000, interval: 50 })
+      const before = harness.fake.sent.length
+      harness.ctx.emit('session/event', { id: 'session-external-probe' }, {
+        type: 'step/start',
+        data: { turn: 7, step: 1 },
+      })
+      await vi.waitFor(() => {
+        const texts = harness.fake.sent.slice(before).map(s => String((s.input as { markdown?: string }).markdown ?? ''))
+        expect(texts.some(text => text.includes('T7 进行中'))).toBe(true)
+      }, { timeout: 5_000, interval: 50 })
+    } finally {
+      await harness.dispose()
+    }
+  })
+
+  it('stays quiet when mirrorExternalSessions is off', async () => {
+    const harness = await mountChannel({ mirrorExternalSessions: false })
+    try {
+      await harness.fake.emitMessage(fakeMessage())
+      await vi.waitFor(() => { expect(harness.agents.created).toHaveLength(1) }, { timeout: 20_000, interval: 50 })
+      const before = harness.fake.sent.length
+      harness.ctx.emit('session/event', { id: 'session-external-probe' }, {
+        type: 'step/start',
+        data: { turn: 7, step: 1 },
+      })
+      await new Promise((resolve) => setTimeout(resolve, 400))
+      const texts = harness.fake.sent.slice(before).map(s => String((s.input as { markdown?: string }).markdown ?? ''))
+      expect(texts.some(text => text.includes('T7 进行中'))).toBe(false)
+    } finally {
+      await harness.dispose()
+    }
+  })
+})

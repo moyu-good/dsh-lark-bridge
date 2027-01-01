@@ -410,3 +410,33 @@ README 同时改回包名安装（`README.md:70`）。
   tag 一旦推出去就不能改，所以修复只能落在新 tag 上。
 
 ★ 教训：**发布任务检出的是 tag，不是 main**。在 main 上修完不等于那次发布能修好。
+
+### 0.9.15（2026-12-16）· 适配 dsh 0.3.0-rc.2（本地 fork）
+
+| 项 | 实测 |
+|---|---|
+| 宿主 | 0.3.0-rc.1 → 自动升级到 **0.3.0-rc.2** |
+| `engines.dsh` | `>=0.2.1-rc.1 <0.4.0`（原 `<0.3.0` 会让 0.3 装不上） |
+| 契约反查（rc.2 源码） | 21 个镜像方法，1 个缺：`HostSettings.register` |
+| audit 脚本 | 新增 `DSH_SRC_ROOT`：0.3 发布包只带 `src`、不带 `lib/types/*.d.ts` |
+| typecheck | 0 |
+| vitest | **734/734**（75 文件；新增 `saveAppCredentials` 1 条 + 镜像开关 2 条） |
+| plugin-contract | 43/0 |
+| 实机链路 | desktop profile 内装 0.9.15，飞书私聊往返成功（17:28） |
+
+**0.3.0 的真实 API 漂移（首配时才发现）**：0.3 重新提供了 `settings` 服务，
+但 API 是 `SettingsForms`（`describe`/`update`），**没有旧的 `register()` scope**。
+插件原来的 `ctx.get('settings')?.register(...)` 落进 catch，首配二维码注册出的
+`appId/appSecret` 只活在进程内存里（日志：「当前组合没有 settings 存储」）。
+已改：没有旧 `register` 时把凭证写进 `$DSH_HOME/dsh-lark-bridge/settings.json`
+（`saveAppCredentials`，复用已有的跨 profile 共享设置文件）；下次启动
+`readSettings()` 覆盖回配置。实测：17:26:37 落盘（`appId=cli_aba8e55f07b81bb4`），
+desktop 实例（pid 36052）从共享文件读到凭证并连上飞书。
+
+⚠️ 首次扫码注册的 `cli_aba8eb4470635bf1` 因上述回归没保存凭证，已作废
+（可在飞书开发者后台删除）。
+
+**追加（同日）**：桌面端的会话进度被「外勤会话镜像」无条件推送到所有已绑定聊天
+（`⚙️ [会话 session-] T7 进行中`，`session-` 是会话 id 前 8 位）。新增配置
+`mirrorExternalSessions`（默认 `true`），设为 `false` 就不再镜像；`tests/present-unbound.spec.ts`
+补了两条（默认会镜像 / 关掉后静默）。

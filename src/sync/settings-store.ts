@@ -162,6 +162,22 @@ export async function updateSettings(
 }
 
 /**
+ * Persist the credentials an onboarding scan produced, keeping the rest of the
+ * shared document. Used when the host offers no legacy settings scope to store
+ * them in: dsh 0.3 exposes SettingsForms instead of `register()`.
+ */
+export async function saveAppCredentials(
+  credentials: { appId: string; appSecret: string },
+  home?: string,
+): Promise<void> {
+  await updateSettings(home, current => ({
+    ...current,
+    appId: credentials.appId,
+    appSecret: credentials.appSecret,
+  }))
+}
+
+/**
  * Mask a credential for any UI or log surface: keep the last four characters,
  * never the secret itself. Short values collapse entirely.
  */
