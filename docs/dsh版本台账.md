@@ -430,13 +430,18 @@ README 同时改回包名安装（`README.md:70`）。
 `appId/appSecret` 只活在进程内存里（日志：「当前组合没有 settings 存储」）。
 已改：没有旧 `register` 时把凭证写进 `$DSH_HOME/dsh-lark-bridge/settings.json`
 （`saveAppCredentials`，复用已有的跨 profile 共享设置文件）；下次启动
-`readSettings()` 覆盖回配置。实测：17:26:37 落盘（`appId=cli_aba8e55f07b81bb4`），
+`readSettings()` 覆盖回配置。实测：17:26:37 落盘（`appId=[应用标识已省略]`），
 desktop 实例（pid 36052）从共享文件读到凭证并连上飞书。
 
-⚠️ 首次扫码注册的 `cli_aba8eb4470635bf1` 因上述回归没保存凭证，已作废
+⚠️ 首次扫码注册的 `[应用标识已省略]` 因上述回归没保存凭证，已作废
 （可在飞书开发者后台删除）。
 
 **追加（同日）**：桌面端的会话进度被「外勤会话镜像」无条件推送到所有已绑定聊天
 （`⚙️ [会话 session-] T7 进行中`，`session-` 是会话 id 前 8 位）。新增配置
 `mirrorExternalSessions`（默认 `true`），设为 `false` 就不再镜像；`tests/present-unbound.spec.ts`
 补了两条（默认会镜像 / 关掉后静默）。
+
+## 2027-01-01 · 0.9.16-rc.1 · DSH 0.4.0-rc.2
+
+合入 #11。新建会话按工作区默认环境获取目录。外部会话镜像默认关闭，覆盖进度与文件路径。未绑定会话的问询交回宿主。
+在 Windows 隔离配置下验证了工作区绑定、会话创建与恢复。审批拒绝使用模拟点击。飞书长连接成功，私聊测试消息获接口确认，真人回复和卡片回调未验收。

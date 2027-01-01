@@ -26,7 +26,7 @@ function copyForGate(): string {
   fs.mkdirSync(path.join(copy, 'src', 'sync'), { recursive: true })
   fs.mkdirSync(path.join(copy, 'docs'), { recursive: true })
   fs.mkdirSync(path.join(copy, 'tests'), { recursive: true })
-  for (const file of ['README.md', 'README.zh.md', 'docs/\u7528\u6237\u624b\u518c.md', 'src/commands.ts', 'src/sync/bot-command.ts', 'src/user-guide.ts']) {
+  for (const file of ['README.md', 'README.zh.md', 'docs/\u7528\u6237\u624b\u518c.md', 'src/config.ts', 'src/commands.ts', 'src/sync/bot-command.ts', 'src/user-guide.ts']) {
     fs.copyFileSync(path.join(ROOT, file), path.join(copy, file))
   }
   for (const file of fs.readdirSync(path.join(ROOT, 'tests'))) {
@@ -67,6 +67,13 @@ describe('the documentation gate', () => {
     const result = runGate(copy)
     expect(result.stdout).toContain('documentation is in step with the code')
     expect(result.code).toBe(0)
+  })
+
+  it('rejects a stale default for external file sharing', () => {
+    withChanged('README.zh.md', text => text.replace('| `mirrorExternalSessions` | `false`', '| `mirrorExternalSessions` | `true`'), result => {
+      expect(result.code).toBe(1)
+      expect(result.stdout).toContain('mirrorExternalSessions default differs')
+    })
   })
 
   it('catches a test count that no longer matches', () => {

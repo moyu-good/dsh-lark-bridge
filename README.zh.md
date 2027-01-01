@@ -197,7 +197,7 @@ pnpm 10 默认拦截依赖的构建脚本，未放行时以非零退出码失败
 | `outbound.allowedFileDirs` | 未配置=禁用 | `send_file` 允许读取的本地目录 |
 | `chronicleEndpoint` | `''` | 可选：每条被受理的入站用户消息 POST 一次 |
 | `announceSubagents` | `true` | 派出子代理时在聊天里播报一行 |
-| `mirrorExternalSessions` | `true` | 把本聊天未绑定的其他会话（其它 Desktop/CLI 会话）的进度镜像进所有已绑定聊天，每个会话最多每分钟一次 |
+| `mirrorExternalSessions` | `false` | 开启后，向所有已绑定聊天转发外部会话进度及交付文件路径。进度每个会话最多每分钟一次。 |
 | `autoResumeGoals` | `false` | 重启后自动续跑活跃 goal——默认关，要自己打开 |
 | `provideSessionController` | `false` | 为 `dsh-schedule` 补上它要的 `sessionController` 服务；profile 里有 Web 那套时保持关闭 |
 | `restartCommand` | 未配置 → `/restart` 不可用 | 重启宿主的命令；2.5 秒后在脱离父进程的子进程里执行（POSIX 用 `sh`，Windows 用 PowerShell） |
@@ -340,7 +340,7 @@ pnpm 10 默认拦截依赖的构建脚本，未放行时以非零退出码失败
 
 ```sh
 pnpm hygiene                    # 仓库卫生（部署专有词只留在本机）
-pnpm test                       # 739 条测试 / 75 个 spec 文件
+pnpm test                       # 740 条测试 / 75 个 spec 文件
 pnpm contract-test              # 43 条宿主契约检查
 pnpm contract-drift             # 对上游 dsh master 的漂移检查
 node scripts/check-readme-parity.mjs   # 两份 README 保持同构

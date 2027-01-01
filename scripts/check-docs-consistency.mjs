@@ -107,6 +107,14 @@ const zh = read('README.zh.md')
 console.log('\u2500\u2500 documentation consistency \u2500\u2500')
 
 // 1. The two READMEs list the same commands.
+const configSource = read('src/config.ts')
+const mirrorDefault = configSource.match(/mirrorExternalSessions: z\.boolean\(\)\.default\((true|false)\)/)?.[1]
+for (const [file, text] of [['README.md', en], ['README.zh.md', zh]]) {
+  const row = text.split('\n').find(line => line.startsWith('| `mirrorExternalSessions` |'))
+  if (!mirrorDefault || row?.split('|')[2]?.trim() !== '`' + mirrorDefault + '`') {
+    fail(file + ' mirrorExternalSessions default differs from the schema')
+  }
+}
 const enCommands = documentedCommands(en)
 const zhCommands = documentedCommands(zh)
 const enNames = [...enCommands.keys()].sort()
